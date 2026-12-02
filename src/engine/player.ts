@@ -40,8 +40,8 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     if (!algo) return;
     if (replay && !validateInput(algo.input ?? DEFAULT_INPUT, replay.input)) {
       const trace = algo.generate(replay.input);
-      if (Number.isSafeInteger(replay.step) && replay.step >= 0 && replay.step < trace.length) {
-        set({ slug, input: replay.input, trace, step: replay.step, playing: false, lang: current.slug === slug ? current.lang : 'cpp' });
+      if (Number.isSafeInteger(replay.step) && replay.step >= 0 && trace.length) {
+        set({ slug, input: replay.input, trace, step: Math.min(replay.step, trace.length - 1), playing: false, lang: current.slug === slug ? current.lang : 'cpp' });
         return;
       }
     }

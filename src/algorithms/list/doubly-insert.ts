@@ -1,8 +1,10 @@
 import type { AlgorithmMeta, ListLink, NodeState, ScenePointer, TraceStep } from '../../engine/types';
+import { decodeArrayPositionInput, encodeArrayPositionInput } from '../../engine/input';
 import { listScene, makeStep, node } from '../../engine/scene';
 
 /** 链表最多演示 6 个数据结点，保证每一步都能看清指针走向。 */
 const MAXLEN = 6;
+const defaultInput = encodeArrayPositionInput([10, 20, 30, 40, 25], 3);
 
 export const doublyInsert: AlgorithmMeta = {
   slug: 'list/doubly-insert',
@@ -12,14 +14,15 @@ export const doublyInsert: AlgorithmMeta = {
   summary: '先接新结点两条链，再改邻居，四条指针不乱序。',
   complexity: { time: 'O(n)', space: 'O(1)', extra: '查找第 i-1 个结点 O(n)，改指针 O(1)' },
   difficulty: '进阶',
-  inputHint: '前若干个数是链表元素，倒数第二个数为插入位置 i，最后一个数为插入值 x（i 从 1 开始）。',
-  defaultInput: [10, 20, 30, 40, 3, 25],
-  input: { min: -999, max: 999, minLen: 3, maxLen: 8 },
+  inputHint: '最后一个数是要插入的值，其余是初始双链表。插入位置从 1 开始，填链表长度加 1 可插在末尾。',
+  defaultInput,
+  input: { format: 'doubly-insert', min: -999, max: 999, minLen: 2, maxLen: MAXLEN + 1 },
   code: {
     cpp: [
       { text: '#include <iostream>' },
       { text: 'struct DNode { int data; DNode *prior, *next; };' },
       { text: 'bool InsertDLink(DNode *head, int i, int x) {' },
+      { text: '  if (i < 1) return false;' },
       { text: '  DNode *p = head;', anchor: 'init' },
       { text: '  int j = 0;' },
       { text: '  while (p != NULL && j < i - 1) {', anchor: 'loop' },
@@ -43,6 +46,7 @@ export const doublyInsert: AlgorithmMeta = {
       { text: '        self.prior = None' },
       { text: '        self.next = None' },
       { text: 'def insert_dlink(head, i, x):' },
+      { text: '    if i < 1: return False' },
       { text: '    p = head', anchor: 'init' },
       { text: '    j = 0' },
       { text: '    while p is not None and j < i - 1:', anchor: 'loop' },
@@ -58,6 +62,45 @@ export const doublyInsert: AlgorithmMeta = {
       { text: '    p.next = s', anchor: 'link' },
       { text: '    return True', anchor: 'done' },
     ],
+  },
+  codeForInput: (lang, input) => {
+    const code = doublyInsert.code[lang];
+    if (!code) return;
+    const { values, position } = decodeArrayPositionInput(input, 'doubly-insert');
+    const list = values.slice(0, -1).join(', ');
+    const value = values.at(-1);
+    const example = lang === 'cpp' ? [
+      '',
+      'int main() {',
+      '  DNode head{0, nullptr, nullptr};',
+      '  DNode *tail = &head;',
+      `  int data[] = {${list}};`,
+      '  for (int value : data) {',
+      '    tail->next = new DNode{value, tail, nullptr};',
+      '    tail = tail->next;',
+      '  }',
+      `  InsertDLink(&head, ${position}, ${value});`,
+      '  for (DNode *p = head.next; p;) {',
+      '    std::cout << p->data << " ";',
+      '    DNode *next = p->next;',
+      '    delete p;',
+      '    p = next;',
+      '  }',
+      '}',
+    ] : [
+      '',
+      'head = tail = DNode(None)',
+      `for value in [${list}]:`,
+      '    tail.next = DNode(value)',
+      '    tail.next.prior = tail',
+      '    tail = tail.next',
+      `insert_dlink(head, ${position}, ${value})`,
+      'p = head.next',
+      'while p is not None:',
+      '    print(p.data, end=" ")',
+      '    p = p.next',
+    ];
+    return [...code, ...example.map((line) => ({ text: line }))];
   },
   doc: [
     {
@@ -107,13 +150,9 @@ export const doublyInsert: AlgorithmMeta = {
   ],
   generate: (input) => {
     const steps: TraceStep[] = [];
-    const raw = input.length >= 3 ? input : [10, 20, 30, 40, 3, 25];
-    const data = raw.slice(0, -2).slice(0, MAXLEN).map((v) => Math.trunc(v));
-    const list = data.length > 0 ? data : [10, 20, 30, 40];
-    const want = Math.trunc(raw[raw.length - 2]);
-    const wantedItem = Math.trunc(raw[raw.length - 1]);
-    const pos = Math.min(Math.max(Number.isFinite(want) ? want : 1, 1), list.length + 1);
-    const x = Number.isFinite(wantedItem) ? wantedItem : 25;
+    const { values, position: pos } = decodeArrayPositionInput(input.length >= 3 ? input : defaultInput, 'doubly-insert');
+    const list = values.slice(0, -1);
+    const x = values[values.length - 1];
 
     const value: Record<string, string | number> = { h: 'head' };
     list.forEach((v, idx) => {

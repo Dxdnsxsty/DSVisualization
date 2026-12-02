@@ -154,15 +154,21 @@ export async function checkPlayerRoute() {
       assert.ok(chain.some((task) => task.after.anchor === 'found' && task.answer === '8'));
       assert.ok(chain.some((task) => task.after.anchor === 'fail' && task.answer === '到达链尾，查找失败'));
     }],
-    ['非法输入和越界步数回到普通算法页', () => {
-      for (const replay of [{ input: [1000, 2, 3], step: 1 }, { input: [1, 2, 3], step: 9999 }]) {
-        open(second);
-        window.location.hash = '#/' + algorithmReplayPath(first, replay);
-        const route = parseHash();
-        syncPlayerRoute(route.slug, route.replay);
-        assert.deepEqual(get().input, getAlgorithm(first).defaultInput);
-        assert.equal(get().step, 0);
-      }
+    ['非法回放使用默认输入，越界步数保留合法输入', () => {
+      open(second);
+      window.location.hash = '#/' + algorithmReplayPath(first, { input: [1000, 2, 3], step: 1 });
+      const invalid = parseHash();
+      syncPlayerRoute(invalid.slug, invalid.replay);
+      assert.deepEqual(get().input, getAlgorithm(first).defaultInput);
+      assert.equal(get().step, 0);
+
+      const input = [1, 2, 3];
+      window.location.hash = '#/' + algorithmReplayPath(first, { input, step: 9999 });
+      const outdated = parseHash();
+      syncPlayerRoute(outdated.slug, outdated.replay);
+      assert.deepEqual(get().input, input);
+      assert.equal(get().step, get().trace.length - 1);
+      assert.equal(get().playing, false);
       window.location.hash = `#/algo/${first}?input=bad&step=-1`;
       assert.deepEqual(parseHash(), { name: 'algo', slug: first });
     }],

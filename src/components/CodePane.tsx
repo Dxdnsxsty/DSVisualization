@@ -105,7 +105,7 @@ export function CodePane({ algo }: { algo: AlgorithmMeta }) {
     if (main !== undefined) return `主串 ${main}，模式串 ${pattern}`;
     const positionLabel = arrayPositionLabel(algo.input?.format);
     if (positionLabel) {
-      const { values, position } = decodeArrayPositionInput(input);
+      const { values, position } = decodeArrayPositionInput(input, algo.input?.format);
       return `${values.join(', ')} · ${t(positionLabel)} ${position}`;
     }
     if (algo.input?.format === 'tree-level') return formatTreeInput(input);

@@ -1,6 +1,37 @@
 import { expect, test } from '@playwright/test';
 import { algorithmReplayPath } from '../../src/engine/router';
 import { parseCustomGraph, parseTreeInput } from '../../src/engine/structure-input';
+import { encodeArrayPositionInput } from '../../src/engine/input';
+
+test('双链表使用独立插入位置并能打开新旧回放链接', async ({ page }) => {
+  const slug = 'list/doubly-insert';
+  const link = (input: number[], step: number) => '/#/' + algorithmReplayPath(slug, { input, step });
+  await page.goto(link([10, 20, 2, 99], 0));
+  const data = page.getByLabel('自定义数据', { exact: true });
+  const position = page.getByLabel('插入位置', { exact: true });
+  const controls = page.locator('.col-center > .controls-panel');
+  const caption = controls.locator('.caption-text');
+  await expect(data).toHaveValue('10, 20, 99');
+  await expect(position).toHaveValue('2');
+  const generate = page.getByRole('button', { name: '生成动画', exact: true });
+  await position.fill('4');
+  await generate.click();
+  await expect(page.getByRole('alert')).toHaveText('插入位置须为 1–3 的整数');
+  await position.fill('3');
+  await generate.click();
+  await controls.getByTitle('跳到结尾 (End)').click();
+  await expect(caption).toHaveText('插入完成：10 → 20 → 99，新结点位于第 3 个位置。');
+
+  await page.goto(link(encodeArrayPositionInput([10, 20, 99], 1), 999));
+  await page.reload();
+  await expect(position).toHaveValue('1');
+  await expect(caption).toHaveText('插入完成：99 → 10 → 20，新结点位于第 1 个位置。');
+  const tabs = page.locator('.mobile-tabs');
+  if (await tabs.isVisible()) await tabs.getByRole('button', { name: '代码', exact: true }).click();
+  await expect(page.locator('.code-lines')).toContainText('InsertDLink(&head, 1, 99);');
+  await page.getByRole('button', { name: 'Python', exact: true }).click();
+  await expect(page.locator('.code-lines')).toContainText('insert_dlink(head, 1, 99)');
+});
 
 test('顺序表可指定插入位置，分享后保留位置和动画步骤', async ({ page }) => {
   await page.addInitScript(() => {

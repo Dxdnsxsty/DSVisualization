@@ -101,7 +101,7 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
   const inputDraft = (input: number[]): [string, string] => {
     if (stringMatch) return decodeMatchInput(input);
     if (positionLabel) {
-      const { values, position } = decodeArrayPositionInput(input);
+      const { values, position } = decodeArrayPositionInput(input, spec.format);
       return [values.join(', '), String(position)];
     }
     return [graphSize ? String(input[0]) : input.join(', '), ''];
@@ -116,7 +116,7 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
   useEffect(() => {
     setDraft(inputDraft(preset));
     setError('');
-  }, [preset, stringMatch, graphSize, positionLabel]);
+  }, [preset, stringMatch, graphSize, positionLabel, spec.format]);
 
   const applyInput = (nextInput: number[]) => {
     setError('');

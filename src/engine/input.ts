@@ -43,7 +43,7 @@ export function parseMatchInput(text: string, pattern: string): ReturnType<typeo
 const ARRAY_POSITION_BASE = -1000;
 
 export function arrayPositionLabel(format: InputSpec['format']) {
-  if (format === 'array-insert') return '插入位置';
+  if (format === 'array-insert' || format === 'doubly-insert') return '插入位置';
   if (format === 'array-delete') return '删除位置';
 }
 
@@ -51,9 +51,14 @@ export function encodeArrayPositionInput(values: number[], position: number): nu
   return [ARRAY_POSITION_BASE - position, ...values];
 }
 
-export function decodeArrayPositionInput(input: number[]) {
+export function decodeArrayPositionInput(input: number[], format?: InputSpec['format']) {
   if (input[0] <= ARRAY_POSITION_BASE) {
     return { values: input.slice(1), position: ARRAY_POSITION_BASE - input[0] };
+  }
+  if (format === 'doubly-insert') {
+    const values = [...input.slice(0, -2), ...input.slice(-1)];
+    const position = Math.max(1, Math.min(input.at(-2) ?? 1, values.length));
+    return { values, position };
   }
   return { values: input, position: Math.min(3, input.length) };
 }
@@ -61,7 +66,9 @@ export function decodeArrayPositionInput(input: number[]) {
 /** 合法返回 null，否则返回给用户看的错误文案 */
 export function validateInput(spec: InputSpec, nums: number[]): string | null {
   const positionLabel = arrayPositionLabel(spec.format);
-  const positioned = positionLabel ? decodeArrayPositionInput(nums) : undefined;
+  // Validate legacy fields before decoding their historically clamped position.
+  const legacyDoubly = spec.format === 'doubly-insert' && !(nums[0] <= ARRAY_POSITION_BASE);
+  const positioned = positionLabel ? decodeArrayPositionInput(nums, spec.format) : undefined;
   const values = positioned?.values ?? nums;
   const min = spec.min ?? -999;
   const max = spec.max ?? 999;
@@ -73,8 +80,9 @@ export function validateInput(spec: InputSpec, nums: number[]): string | null {
   } else if (values.length < minLen || values.length > maxLen) {
     return `请输入 ${minLen}–${maxLen} 个数`;
   }
-  if (values.some((n) => !Number.isInteger(n))) return '只能输入整数';
-  if (values.some((n) => n < min || n > max)) return `数值需在 ${min} ~ ${max} 之间`;
+  const fields = legacyDoubly ? nums : values;
+  if (fields.some((n) => !Number.isInteger(n))) return '只能输入整数';
+  if (fields.some((n) => n < min || n > max)) return `数值需在 ${min} ~ ${max} 之间`;
   if (positioned && (!Number.isInteger(positioned.position) || positioned.position < 1 || positioned.position > values.length)) {
     return `${positionLabel}须为 1–${values.length} 的整数`;
   }
