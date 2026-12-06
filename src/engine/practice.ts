@@ -12,13 +12,40 @@ export interface PracticeQuestion {
   custom?: true;
 }
 
-const customPracticeSlugs = new Set(['graph/dijkstra', 'tree/inorder', 'graph/bfs', 'graph/dfs', 'graph/topo-sort']);
+const customPracticeSlugs = new Set([
+  'array/sequence-insert', 'array/sequence-delete', 'list/doubly-insert',
+  'graph/dijkstra', 'tree/inorder', 'graph/bfs', 'graph/dfs', 'graph/topo-sort',
+]);
 
 export function supportsCustomPractice(slug: string): boolean {
   return customPracticeSlugs.has(slug);
 }
 
 function customPrompt(slug: string, before: TraceStep, after: TraceStep) {
+  if ((slug === 'array/sequence-insert' || slug === 'array/sequence-delete') && before.anchor === 'check') {
+    const inserting = slug === 'array/sequence-insert';
+    const shifts = Number(before.vars.表长) - Number(before.vars.位序) + (inserting ? 1 : 0);
+    return {
+      prompt: inserting ? '在当前位置插入元素，需要向后移动几个元素？' : '删除当前位置的元素，需要向前移动几个元素？',
+      answer: String(shifts),
+      alternatives: [0, Math.max(0, shifts - 1), shifts + 1].map(String),
+    };
+  }
+  if (slug === 'list/doubly-insert') {
+    const links = { prior: 's->prior = p', next: 's->next = p->next', neig: 'p->next->prior = s', link: 'p->next = s' };
+    if (after.anchor === 'neig') {
+      const skip = '跳过后继的回指更新';
+      const hasSuccessor = before.scene.listLinks?.some(({ from, field, to }) => from === 's' && field === 'next' && to !== null);
+      return {
+        prompt: '新结点的两条指针已设置。接下来如何处理后继？',
+        answer: hasSuccessor ? links.neig : skip,
+        alternatives: [links.neig, skip, links.link],
+      };
+    }
+    if (after.anchor === 'prior' || after.anchor === 'next' || after.anchor === 'link') {
+      return { prompt: '双链表下一步会执行哪条指针赋值？', answer: links[after.anchor], alternatives: Object.values(links) };
+    }
+  }
   if (slug === 'graph/bfs' && after.anchor === 'dequeue') {
     return {
       prompt: 'BFS 接下来会从队头取出哪个顶点？',

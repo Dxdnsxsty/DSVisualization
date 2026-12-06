@@ -23,6 +23,7 @@ function exampleCode(input: number[]): Record<string, CodeLine[]> {
       { text: `  int L[${CAP}] = {${values.join(', ')}}; int length = ${length}, v;` },
       { text: `  ListDelete(L, length, ${position}, v);` },
       { text: '  std::cout << "deleted=" << v << std::endl;' },
+      { text: '  for (int i = 0; i < length; i++) std::cout << L[i] << " ";' },
       { text: '  return 0;' },
       { text: '}' },
     ],
@@ -35,7 +36,9 @@ function exampleCode(input: number[]): Record<string, CodeLine[]> {
       { text: '    length -= 1', anchor: 'len' },
       { text: '    return value', anchor: 'done' },
       { text: `L = [${values.join(', ')}]` },
-      { text: `print(list_delete(L, ${length}, ${position}), L[:${length - 1}])` },
+      { text: `value = list_delete(L, ${length}, ${position})` },
+      { text: 'print(f"deleted={value}")' },
+      { text: `print(*L[:${length - 1}])` },
     ],
   };
 }

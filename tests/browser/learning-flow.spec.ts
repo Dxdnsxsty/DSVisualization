@@ -3,6 +3,25 @@ import { algorithmReplayPath } from '../../src/engine/router';
 import { parseCustomGraph, parseTreeInput } from '../../src/engine/structure-input';
 import { encodeArrayPositionInput } from '../../src/engine/input';
 
+test('三种线性表操作用当前的位置出题并回放', async ({ page }) => {
+  for (const [slug, position, prompt, answer] of [
+    ['array/sequence-insert', 1, '在当前位置插入元素，需要向后移动几个元素？', '2'],
+    ['array/sequence-delete', 3, '删除当前位置的元素，需要向前移动几个元素？', '0'],
+    ['list/doubly-insert', 2, '双链表下一步会执行哪条指针赋值？', 's->prior = p'],
+  ] as const) {
+    const input = encodeArrayPositionInput([10, 20, 99], position);
+    await page.goto('/#/' + algorithmReplayPath(slug, { input, step: 0 }));
+    await page.getByRole('button', { name: '用这组数据练习', exact: true }).click();
+    await expect(page.locator('.lab-question')).toHaveText(prompt);
+    const positionLabel = slug === 'array/sequence-delete' ? '删除位置' : '插入位置';
+    await expect(page.locator('.lab-card')).toContainText(`10, 20, 99 · ${positionLabel} ${position}`);
+    await page.locator('.lab-options').getByRole('button', { name: answer, exact: true }).click();
+    await expect(page.locator('.lab-result')).not.toHaveClass(/wrong/);
+    await page.getByRole('button', { name: /^从第 .* 步打开动画$/ }).click();
+    await expect(page.getByLabel(positionLabel, { exact: true })).toHaveValue(String(position));
+  }
+});
+
 test('双链表使用独立插入位置并能打开新旧回放链接', async ({ page }) => {
   const slug = 'list/doubly-insert';
   const link = (input: number[], step: number) => '/#/' + algorithmReplayPath(slug, { input, step });
@@ -113,7 +132,7 @@ test('顺序表可指定删除位置，动画和代码在分享回放中保持�
   if (await tabs.isVisible()) await tabs.getByRole('button', { name: '代码', exact: true }).click();
   await expect(page.locator('.code-lines')).toContainText('ListDelete(L, length, 4, v);');
   await page.getByRole('button', { name: 'Python', exact: true }).click();
-  await expect(page.locator('.code-lines')).toContainText('print(list_delete(L, 4, 4), L[:3])');
+  await expect(page.locator('.code-lines')).toContainText('value = list_delete(L, 4, 4)');
 });
 
 test('对比页的单独学习保留已应用输入和本侧步骤', async ({ page }) => {

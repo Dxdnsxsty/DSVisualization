@@ -42,7 +42,7 @@ function exampleCode(input: number[]): Record<string, CodeLine[]> {
       { text: '    return True', anchor: 'done' },
       { text: `L = [${initial.join(', ')}] + [0] * ${CAP - length}` },
       { text: `list_insert(L, ${length}, ${position}, ${value})` },
-      { text: `print(L[:${length + 1}])` },
+      { text: `print(*L[:${length + 1}])` },
     ],
   };
 }

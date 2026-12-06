@@ -23,6 +23,10 @@ try {
     ['tree/huffman', [5, 29, 7, 8, 14, 23, 3, 11]],
     ['tree/huffman', Array(8).fill(1)], ['tree/huffman', [3, 5]],
     ['recursion/factorial', [3]], ['recursion/factorial', [8]],
+    ['array/sequence-insert', [-1001, 10, 20, -5]], ['array/sequence-insert', [-1003, 10, 20, -5]],
+    ['array/sequence-delete', [-1002, 10, 20, 30]], ['array/sequence-delete', [-1001, 10]],
+    ['list/doubly-insert', [-1001, 10, 20, -5]], ['list/doubly-insert', [10, 20, 2, -5]],
+    ['list/doubly-insert', [-1003, 10, 20, -5]],
   ];
   for (const [index, [slug, input]] of cases.entries()) {
     const algo = getAlgorithm(slug);
@@ -31,6 +35,9 @@ try {
     let expected;
     if (slug === 'recursion/factorial') {
       expected = String(lastStep.vars.返回值);
+    } else if (algo.codeForInput) {
+      const values = final.nodes.filter(({ id, value }) => id !== 'h' && value !== '').map(({ value }) => value).join(' ');
+      expected = slug === 'array/sequence-delete' ? `deleted=${lastStep.vars.被删值}\n${values}`.trimEnd() : values;
     } else if (final.distanceMatrix) {
       expected = final.distanceMatrix.values.map((row) => row.join(' ').replaceAll('∞', 'INF')).join('\n');
     } else if (final.huffman) {
@@ -58,7 +65,9 @@ try {
     }
     for (const lang of ['cpp', 'python']) {
       const source = join(dir, `example-${index}.${lang === 'cpp' ? 'cpp' : 'py'}`);
-      writeFileSync(source, algo.runnable(lang, input, algo.code[lang].map((line) => line.text).join('\n')));
+      const lines = algo.codeForInput?.(lang, input) ?? algo.code[lang];
+      const code = lines.map((line) => line.text).join('\n');
+      writeFileSync(source, algo.runnable?.(lang, input, code) ?? code);
       let output;
       if (lang === 'cpp') {
         const executable = join(dir, `example-${index}.exe`);

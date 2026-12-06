@@ -1,16 +1,20 @@
 import { useTranslate } from '../i18n';
-import { useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { categories, getAlgorithm } from '../algorithms/registry';
 import { matchesAlgorithm } from '../engine/algorithm-search';
 import type { AlgorithmMeta } from '../engine/types';
-import { readLessonProgress } from '../engine/learning-progress';
+import { validateLessonProgress } from '../engine/learning-progress';
+import { readStudyData, subscribeStudy } from '../engine/study-storage';
 import { algorithmReplayPath, navigate } from '../engine/router';
 import { StudyBackup } from '../components/StudyBackup';
+
+const lessonSnapshot = () => JSON.stringify(readStudyData().lastLesson);
 
 /** 算法地图：按课程章节铺开，是真实功能，不是占位。 */
 export function MapPage() {
   const t = useTranslate();
-  const [lesson, setLesson] = useState(readLessonProgress);
+  const savedLesson = useSyncExternalStore(subscribeStudy, lessonSnapshot);
+  const lesson = useMemo(() => validateLessonProgress(JSON.parse(savedLesson)), [savedLesson]);
   const [query, setQuery] = useState('');
   const groups = categories.map((category) => ({
     category,
@@ -24,7 +28,7 @@ export function MapPage() {
         <h1>{t("算法地图")}</h1>
         <p>{t("按《数据结构》课程章节组织。点开任一算法即可分步播放、对照代码、查看变量，并做随堂自测。")}</p>
       </div>
-      <StudyBackup onImport={() => setLesson(readLessonProgress())} />
+      <StudyBackup />
       {lesson && (
         <section className="panel resume-lesson" aria-label={t("上次学习")}>
           <div>

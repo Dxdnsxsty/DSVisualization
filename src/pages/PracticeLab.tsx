@@ -2,7 +2,7 @@ import { useTranslate } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { algorithms, getAlgorithm } from '../algorithms/registry';
 import { Stage } from '../components/Stage';
-import { decodeMatchInput } from '../engine/input';
+import { arrayPositionLabel, decodeArrayPositionInput, decodeMatchInput } from '../engine/input';
 import { customPracticeQuestions, practiceQuestions, supportsCustomPractice } from '../engine/practice';
 import { practiceQuestionId, readPracticeMistakes, subscribePracticeMistakes, updatePracticeMistake, type PracticeMistake } from '../engine/practice-review';
 import { algorithmReplayPath, navigate, type ExerciseReplay } from '../engine/router';
@@ -10,6 +10,11 @@ import { decodeCustomGraph, formatTreeInput } from '../engine/structure-input';
 import { markStudyMilestone } from '../engine/study-storage';
 
 function describeInput(algo: NonNullable<ReturnType<typeof getAlgorithm>>, input: number[]): string {
+  const positionLabel = arrayPositionLabel(algo.input?.format);
+  if (positionLabel) {
+    const { values, position } = decodeArrayPositionInput(input, algo.input?.format);
+    return `${values.join(', ')} · ${positionLabel} ${position}`;
+  }
   if (algo.input?.format === 'string-match') {
     const [main, pattern] = decodeMatchInput(input);
     return `主串 ${main}，模式串 ${pattern}`;

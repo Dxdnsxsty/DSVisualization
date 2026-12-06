@@ -98,6 +98,17 @@ test('刷新算法地图后能继续自定义图与上次步骤', async ({ page 
   await expect(table.locator('[data-vertex="C"] td').first()).toHaveText('7');
 });
 
+test('已打开的算法地图跟随另一标签页的续学记录', async ({ page, context }) => {
+  await page.goto('/#/map');
+  const other = await context.newPage();
+  await other.goto('/#/algo/array/sequence-insert');
+  const controls = other.locator('.col-center > .controls-panel');
+  await controls.getByTitle('下一步 (→)').click();
+  await expect(page.locator('.resume-lesson')).toContainText('上次学习 · 第 2 步');
+  await page.getByRole('button', { name: '继续上次学习', exact: true }).click();
+  await expect(page.locator('.col-center > .controls-panel .step-no')).toContainText('步骤 2 /');
+});
+
 test('损坏的续学记录不会影响算法地图', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('dsv-last-lesson', '{坏记录'));
   await page.goto('/#/map');

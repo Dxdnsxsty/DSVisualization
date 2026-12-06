@@ -90,8 +90,8 @@ export function CodePane({ algo }: { algo: AlgorithmMeta }) {
     const code = displayCode();
     const title = `${prefix}${t(algo.title)}`;
     const example = t(formatExampleInput(algo, p.input));
-    const text = algo.runnable
-      ? `${title} ${t('· DS·Visual 教学示例')}\n${prefix}${t('输入示例：')}${example}\n\n${algo.runnable(p.lang, p.input, code)}\n`
+    const text = algo.runnable || algo.codeForInput
+      ? `${title} ${t('· DS·Visual 教学示例')}\n${prefix}${t('输入示例：')}${example}\n\n${algo.runnable?.(p.lang, p.input, code) ?? code}\n`
       : `${title} ${t('· DS·Visual 教学片段')}\n${prefix}${t('动画输入（供参考）：')}${example}\n\n${code}\n`;
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
     const a = document.createElement('a');

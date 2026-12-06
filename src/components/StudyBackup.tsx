@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { exportStudyBackup, importStudyBackup } from '../engine/study-backup';
 import { useTranslate } from '../i18n';
 
-export function StudyBackup({ onImport }: { onImport: () => void }) {
+export function StudyBackup() {
   const t = useTranslate();
   const file = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
@@ -21,7 +21,6 @@ export function StudyBackup({ onImport }: { onImport: () => void }) {
       const result = importStudyBackup(await backup.text());
       if (result === 'success') {
         setStatus('学习记录已合并。');
-        onImport();
       } else {
         setStatus(result === 'storage' ? '浏览器无法保存学习记录。' : '无法导入。请检查学习记录文件的格式或版本。');
       }

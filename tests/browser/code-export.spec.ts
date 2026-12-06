@@ -27,6 +27,23 @@ test('阶乘下载的 C++ 和 Python 使用当前动画输入', async ({ page })
   }
 });
 
+test('双链表下载是使用当前位置的完整示例', async ({ page }) => {
+  await page.goto('/#/algo/list/doubly-insert?input=-1001,10,20,99&step=0');
+  const panel = await openCodePanel(page);
+  for (const { language, call } of [
+    { language: 'C++', call: 'InsertDLink(&head, 1, 99);' },
+    { language: 'Python', call: 'insert_dlink(head, 1, 99)' },
+  ]) {
+    await panel.getByRole('button', { name: language, exact: true }).click();
+    const pending = page.waitForEvent('download');
+    await panel.getByRole('button', { name: '下载', exact: true }).click();
+    const source = await readFile(await (await pending).path(), 'utf8');
+    expect(source).toContain('教学示例');
+    expect(source).toContain('输入示例：10, 20, 99 · 插入位置 1');
+    expect(source).toContain(call);
+  }
+});
+
 test('教学片段把动画输入标为参考数据', async ({ page }) => {
   await page.goto('/#/algo/graph/bfs');
   const panel = await openCodePanel(page);
