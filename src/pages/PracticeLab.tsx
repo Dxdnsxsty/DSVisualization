@@ -105,7 +105,7 @@ export function PracticeLab({ exercise }: { exercise?: ExerciseReplay }) {
     const id = practiceQuestionId(taskAlgo.slug, task);
     if (value === task.answer) {
       markStudyMilestone(taskAlgo.slug, 'passed');
-      if (reviewing) updateMistakes(id, null);
+      updateMistakes(id, null);
     } else {
       const mistake = { id, slug: taskAlgo.slug, choice: value, question: task, updatedAt: Date.now() };
       updateMistakes(id, mistake);

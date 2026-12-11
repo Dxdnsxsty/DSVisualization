@@ -672,6 +672,11 @@ function ListArrows({ scene, links, x0, y, cellWidth, cellHeight, gap, arrow }: 
   </g>;
 }
 
+function listPointerColor(label: string) {
+  if (label === 'head') return '#1746A2';
+  if (label === 'tail') return '#9A3412';
+}
+
 /** 数组 / 链表：按固定步长排列；cols > 1 时折成二维网格（矩阵、哈希表）。 */
 function LinearSvg({ scene }: { scene: Scene }) {
   const t = useTranslate();
@@ -728,7 +733,13 @@ function LinearSvg({ scene }: { scene: Scene }) {
       {listLinks && nullPointers.length > 0 && (
         <text x={scene.nodes.length > 0 ? width - x0 : x0} y={scene.nodes.length > 0 ? 20 : y0 + 27}
           textAnchor={scene.nodes.length > 0 ? 'end' : 'start'} fontSize="12" fill="#3C3489" fontFamily="monospace">
-          {t(nullPointers.map((pointer) => `${pointer} → NULL`).join(' · '))}
+          {nullPointers.map((pointer, index) => (
+            <tspan key={pointer}>
+              {index > 0 && ' · '}
+              <tspan fill={listPointerColor(pointer)} fontWeight={listPointerColor(pointer) ? 700 : undefined}>{t(pointer)}</tspan>
+              {' → NULL'}
+            </tspan>
+          ))}
         </text>
       )}
       {stringMatch && ['主串', '模式串'].map((label, index) => (
@@ -750,6 +761,8 @@ function LinearSvg({ scene }: { scene: Scene }) {
         const firstCellBottom = y0 + cellHeight - y;
         const pointers = (scene.pointers ?? []).filter((p) => p.index === idx);
         const labels = matrix ? [] : pointers.filter((p) => p.axis !== 'row').map((p) => p.label);
+        const endpointLabels = isList ? labels.filter((label) => listPointerColor(label)) : [];
+        const pointerColor = endpointLabels.length === 1 ? listPointerColor(endpointLabels[0]) : undefined;
         const rowPointer = pointers.find((p) => p.axis === 'row');
         const value = t(n.value);
         // Leave room inside the cell for longer monospace labels such as "Sentinel".
@@ -762,11 +775,16 @@ function LinearSvg({ scene }: { scene: Scene }) {
           }}>
             {labels.length > 0 && (
               <text x={cw / 2} y={-30} textAnchor="middle" fontSize="12" fill="#3C3489" fontFamily="monospace">
-                {t(labels.join(' '))}
+                {endpointLabels.length ? labels.map((label, index) => (
+                  <tspan key={label}>
+                    {index > 0 && ' · '}
+                    <tspan fill={listPointerColor(label)} fontWeight={listPointerColor(label) ? 700 : undefined}>{t(label)}</tspan>
+                  </tspan>
+                )) : t(labels.join(' '))}
               </text>
             )}
             {labels.length > 0 && (
-              <path d={`M${cw / 2} -26 V-6`} fill="none" stroke="#534AB7" strokeWidth="1" markerEnd={arrow} />
+              <path d={`M${cw / 2} -26 V-6`} fill="none" stroke={pointerColor ?? '#534AB7'} strokeWidth={endpointLabels.length ? 1.75 : 1} markerEnd={arrow} />
             )}
             {rowPointer && <g>
               <text x={-28} y={cellHeight / 2} textAnchor="end" dominantBaseline="central" fontSize="12" fill="#3C3489" fontFamily="monospace">{t(rowPointer.label)} = {r}</text>

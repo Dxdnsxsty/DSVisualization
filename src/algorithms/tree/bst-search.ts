@@ -12,12 +12,12 @@ export const bstSearch: AlgorithmMeta = {
   summary: '逐层比较，命中返回结点，空指针即失败。',
   complexity: { time: 'O(h)', space: 'O(1)', extra: 'h 为树高，平衡时 O(log n)，退化为 O(n)' },
   difficulty: '入门',
-  inputHint: '输入若干整数：最后一个数是查找目标，前面的数依次插入建成二叉排序树。',
+  inputHint: '数据框里的值依次插入二叉排序树，目标单独填写。',
   defaultInput: DEFAULT,
-  input: { min: -999, max: 999, minLen: 2, maxLen: 10 },
+  input: { format: 'search-target', min: -999, max: 999, minLen: 2, maxLen: 10 },
   code: {
     cpp: [
-      { text: '// 先用前面的关键字建树，最后一个数是查找目标', anchor: 'build' },
+      { text: '// 按输入顺序插入关键字，建好二叉排序树', anchor: 'build' },
       { text: 'BSTNode* Search(BSTNode *T, int k) {' },
       { text: '  while (T != NULL) {', anchor: 'loop' },
       { text: '    if (k == T->data)', anchor: 'cmp' },
@@ -31,7 +31,7 @@ export const bstSearch: AlgorithmMeta = {
       { text: '}', anchor: 'ret' },
     ],
     python: [
-      { text: '# 先用前面的关键字建树，最后一个数是查找目标', anchor: 'build' },
+      { text: '# 按输入顺序插入关键字，建好二叉排序树', anchor: 'build' },
       { text: 'def search(t, k):' },
       { text: '    while t is not None:', anchor: 'loop' },
       { text: '        if k == t.data:', anchor: 'cmp' },

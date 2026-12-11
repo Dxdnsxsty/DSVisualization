@@ -134,7 +134,7 @@ export interface QuizItem {
 
 /** 输入规则：由算法自己声明，Controls 据此校验并提供合法的「随机」输入 */
 export interface InputSpec {
-  format?: 'string-match' | 'graph-size' | 'tree-level' | 'array-insert' | 'array-delete' | 'doubly-insert';
+  format?: 'string-match' | 'graph-size' | 'tree-level' | 'array-insert' | 'array-delete' | 'doubly-insert' | 'search-target';
   /** 单个数值的允许范围（含端点） */
   min?: number;
   max?: number;

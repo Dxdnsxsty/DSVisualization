@@ -12,9 +12,9 @@ export const sequentialSearch: AlgorithmMeta = {
   summary: '从头逐个比较，哨兵省掉越界判断。',
   complexity: { time: 'O(n)', space: 'O(1)', extra: '带哨兵可把平均比较次数减半' },
   difficulty: '入门',
-  inputHint: '输入若干整数：最后一个数是查找目标，前面的数依次存入 a[1] 到 a[n]。',
+  inputHint: '数据框里的值依次存入 a[1] 到 a[n]，目标单独填写。',
   defaultInput: DEFAULT,
-  input: { min: -999, max: 999, minLen: 2, maxLen: 12 },
+  input: { format: 'search-target', min: -999, max: 999, minLen: 2, maxLen: 12 },
   code: {
     cpp: [
       { text: '// 顺序表 a[1..n] 存放数据，a[0] 留作哨兵', anchor: 'build' },

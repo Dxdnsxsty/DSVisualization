@@ -14,8 +14,6 @@ test('错题跨刷新保留，可回放并在复习答对后移除', async ({ pa
   await choices.getByRole('button', { name: '-123', exact: true }).click();
   await choices.getByRole('button', { name: '0', exact: true }).click();
   await expect(reviewMode).toHaveText('只练错题（1）');
-  await choices.getByRole('button', { name: '999', exact: true }).click();
-  await expect(reviewMode).toHaveText('只练错题（1）');
   await page.getByLabel('选择算法').selectOption('queue/circular-queue');
   await choices.getByRole('button', { name: '5', exact: true }).click();
   await expect(reviewMode).toHaveText('只练错题（2）');
@@ -47,6 +45,18 @@ test('错题跨刷新保留，可回放并在复习答对后移除', async ({ pa
   await expect(page.getByText('没有待复习的错题。')).toBeVisible();
   await page.reload();
   await expect(reviewMode).toHaveText('只练错题（0）');
+});
+
+test('普通练习答对后移除同一道错题', async ({ page }) => {
+  await page.goto('/#/lab');
+  const choices = page.locator('.lab-options');
+  const review = page.getByRole('button', { name: /^只练错题/ });
+  await choices.getByRole('button', { name: '0', exact: true }).click();
+  await expect(review).toHaveText('只练错题（1）');
+  await choices.getByRole('button', { name: '999', exact: true }).click();
+  await expect(review).toHaveText('只练错题（0）');
+  await page.reload();
+  await expect(review).toHaveText('只练错题（0）');
 });
 
 test('断网单文件版也能记录和复习错题', async ({ page, context }) => {

@@ -95,11 +95,14 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
   const stringMatch = spec.format === 'string-match';
   const graphSize = spec.format === 'graph-size';
   const treeLevel = spec.format === 'tree-level';
+  const searchTarget = spec.format === 'search-target';
   const positionLabel = arrayPositionLabel(spec.format);
+  const numericLabel = searchTarget ? '查找目标' : positionLabel;
   const graphIsCustom = graphSize && input[0] === -1;
   const preset = graphIsCustom ? algo.defaultInput : input;
   const inputDraft = (input: number[]): [string, string] => {
     if (stringMatch) return decodeMatchInput(input);
+    if (searchTarget) return [input.slice(0, -1).join(', '), String(input.at(-1) ?? '')];
     if (positionLabel) {
       const { values, position } = decodeArrayPositionInput(input, spec.format);
       return [values.join(', '), String(position)];
@@ -116,7 +119,7 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
   useEffect(() => {
     setDraft(inputDraft(preset));
     setError('');
-  }, [preset, stringMatch, graphSize, positionLabel, spec.format]);
+  }, [preset, stringMatch, graphSize, positionLabel, spec.format, searchTarget]);
 
   const applyInput = (nextInput: number[]) => {
     setError('');
@@ -130,6 +133,11 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
   const apply = () => {
     const { nums, error: parseError } = stringMatch ? parseMatchInput(...draft) : parseInputText(draft[0]);
     if (parseError) { setError(parseError); return; }
+    if (searchTarget) {
+      const target = draft[1].trim();
+      if (!/^[+-]?\d+$/.test(target)) { setError('查找目标须为一个整数'); return; }
+      nums.push(Number(target));
+    }
     if (graphSize) {
       const presetError = validateInput(GRAPH_SIZE_INPUT, nums);
       if (nums.length !== 1 || presetError) { setError('请输入一个 3–6 的顶点数量'); return; }
@@ -182,10 +190,10 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
             <label htmlFor="dsv-pattern">{t("模式串")}</label>
             <input id="dsv-pattern" value={draft[1]} onChange={(e) => setDraft([draft[0], e.target.value])} placeholder="abc" spellCheck={false} />
           </>}
-          {positionLabel && <div className="input-position">
-            <label htmlFor="dsv-position">{t(positionLabel)}</label>
-            <input id="dsv-position" inputMode="numeric" value={draft[1]} onChange={(e) => setDraft([draft[0], e.target.value])}
-              aria-describedby="dsv-position-hint" />
+          {numericLabel && <div className="input-position">
+            <label htmlFor="dsv-parameter">{t(numericLabel)}</label>
+            <input id="dsv-parameter" inputMode={searchTarget ? undefined : 'numeric'} value={draft[1]} onChange={(e) => setDraft([draft[0], e.target.value])}
+              aria-describedby="dsv-parameter-hint" />
           </div>}
           <button className="primary" type="submit">{t("生成动画")}</button>
           <button type="button" onClick={random}>{t("随机")}</button>
@@ -201,7 +209,7 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
             onClick={() => applyInput([preset[0], example.id])}>{t(example.label)}</button>)}
           {!graphIsCustom && <span className="muted">{t(presetCase?.description)}</span>}
         </div>}
-        <div className="input-hint" id={positionLabel ? 'dsv-position-hint' : undefined}>
+        <div className="input-hint" id={numericLabel ? 'dsv-parameter-hint' : undefined}>
           {error ? <span className="error" role="alert">{t(error)}</span> : <span className="muted">{t(algo.inputHint)}</span>}
         </div>
       </form>

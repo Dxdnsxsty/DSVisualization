@@ -11,9 +11,9 @@ export const binarySearch: AlgorithmMeta = {
   summary: '每个 mid 比较一次，区间减半。',
   complexity: { time: 'O(log n)', space: 'O(1)', extra: '仅适用于有序的顺序表' },
   difficulty: '入门',
-  inputHint: '输入若干整数：最后一个数是查找目标，其余是待查元素（会自动按升序整理）。',
+  inputHint: '数据框里的值会按升序排列，目标单独填写。',
   defaultInput: DEFAULT,
-  input: { min: -999, max: 999, minLen: 3, maxLen: 12 },
+  input: { format: 'search-target', min: -999, max: 999, minLen: 3, maxLen: 12 },
   code: {
     cpp: [
       { text: '#include <iostream>' },

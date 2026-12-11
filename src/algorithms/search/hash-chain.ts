@@ -13,9 +13,9 @@ export const hashChain: AlgorithmMeta = {
   summary: '取模定桶，同义词在桶内挂成一条链。',
   complexity: { time: 'O(1)', space: 'O(n+m)', extra: '平均查找长度取决于链长，最坏退化为 O(n)' },
   difficulty: '进阶',
-  inputHint: `输入若干整数：最后一个数是查找目标，前面的数依次插入长度为 ${M} 的哈希表，H(key) = key % ${M}，冲突时尾插到桶内链表。`,
+  inputHint: '数据框里的值依次插入哈希表，冲突时追加到桶内链表。目标单独填写。',
   defaultInput: DEFAULT,
-  input: { min: -999, max: 999, minLen: 2, maxLen: 14 },
+  input: { format: 'search-target', min: -999, max: 999, minLen: 2, maxLen: 14 },
   code: {
     cpp: [
       { text: '// 表长 7，H(key) = key % 7，桶内用单链表存同义词', anchor: 'init' },

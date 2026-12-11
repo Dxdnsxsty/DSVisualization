@@ -2,10 +2,26 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 async function openCodePanel(page: Page) {
+  const panel = page.locator('.code-panel');
+  await expect(panel).toBeAttached();
   const tab = page.locator('.mobile-tabs').getByRole('button', { name: '代码', exact: true });
   if (await tab.isVisible()) await tab.click();
-  return page.locator('.code-panel');
+  await expect(panel).toBeVisible();
+  return panel;
 }
+
+test('剪贴板不可用时可以手动复制完整代码', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Clipboard blocked')) } });
+  });
+  await page.goto('/#/algo/recursion/factorial');
+  const panel = await openCodePanel(page);
+  await panel.getByRole('button', { name: '复制', exact: true }).click();
+  const code = panel.getByRole('textbox', { name: '手动复制代码' });
+  await expect(panel.getByRole('status')).toContainText('请手动复制');
+  await expect(code).toHaveValue(/#include/);
+  await expect(code).toBeFocused();
+});
 
 test('阶乘下载的 C++ 和 Python 使用当前动画输入', async ({ page }) => {
   await page.goto('/#/algo/recursion/factorial');

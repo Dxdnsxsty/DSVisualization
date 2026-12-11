@@ -14,9 +14,9 @@ export const hashLinear: AlgorithmMeta = {
   summary: '取模定址，冲突就向后找空槽。',
   complexity: { time: 'O(1)', space: 'O(m)', extra: '冲突时探测长度取决于堆积程度，最坏 O(m)' },
   difficulty: '进阶',
-  inputHint: `输入 2–12 个整数。最后一个是查找目标，前面的数依次插入长度为 ${M} 的表，负数取非负余数。`,
+  inputHint: '输入 1–11 个整数构建哈希表，负数取非负余数。目标单独填写。',
   defaultInput: DEFAULT,
-  input: { min: -999, max: 999, minLen: 2, maxLen: 12 },
+  input: { format: 'search-target', min: -999, max: 999, minLen: 2, maxLen: 12 },
   code: {
     cpp: [
       { text: '#include <optional>' },

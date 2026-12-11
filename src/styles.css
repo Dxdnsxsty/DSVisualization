@@ -751,6 +751,9 @@ select:hover { border-color: #d8dbe3; }
   font-size: 12px;
 }
 .code-toolbar code { color: var(--accent); font-weight: 600; }
+.code-copy-fallback { padding: 8px 12px; }
+.code-copy-fallback p { margin: 0 0 6px; }
+.code-copy-fallback textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; }
 .code-lines {
   /* 行号槽总宽 = .ln 的 34px + 右边距 10px；高亮板从这个位置开始 */
   --gutter-w: 44px;

@@ -3,6 +3,35 @@ import { algorithmReplayPath } from '../../src/engine/router';
 import { parseCustomGraph, parseTreeInput } from '../../src/engine/structure-input';
 import { encodeArrayPositionInput } from '../../src/engine/input';
 
+test('链表头尾指针独立着色，临时指针保持普通字重', async ({ page }) => {
+  await page.goto('/#/algo/list/tail-insert?input=10,20,30,40&step=6');
+  const stage = page.locator('.col-center > .stage .stage-canvas');
+  const head = stage.locator('tspan[font-weight="700"]').filter({ hasText: /^head$/ });
+  const tail = stage.locator('tspan[font-weight="700"]').filter({ hasText: /^tail$/ });
+  await expect(head).toBeVisible();
+  await expect(tail).toBeVisible();
+  expect(await head.getAttribute('fill')).not.toEqual(await tail.getAttribute('fill'));
+  await expect(stage.locator('tspan[font-weight="700"]').filter({ hasText: /^s$/ })).toHaveCount(0);
+});
+
+test('查找目标单独编辑并兼容旧链接', async ({ page }) => {
+  await page.goto('/#/algo/search/binary-search?input=3,1,2,2&step=0');
+  const values = page.getByLabel('自定义数据', { exact: true });
+  const target = page.getByRole('textbox', { name: '查找目标', exact: true });
+  await expect(values).toHaveValue('3, 1, 2');
+  await expect(target).toHaveValue('2');
+  const generate = page.getByRole('button', { name: '生成动画', exact: true });
+  await target.fill('1, 2');
+  await generate.click();
+  await expect(page.getByRole('alert')).toHaveText('查找目标须为一个整数');
+  await target.fill('-1');
+  await generate.click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(values).toHaveValue('3, 1, 2');
+  await expect(target).toHaveValue('-1');
+  await expect(page.locator('.col-center > .controls-panel .caption-text')).toContainText('-1');
+});
+
 test('三种线性表操作用当前的位置出题并回放', async ({ page }) => {
   for (const [slug, position, prompt, answer] of [
     ['array/sequence-insert', 1, '在当前位置插入元素，需要向后移动几个元素？', '2'],

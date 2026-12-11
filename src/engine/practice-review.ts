@@ -125,6 +125,7 @@ export function updatePracticeMistake(id: string, mistake: PracticeMistake | nul
     if (!identity) return false;
     const key = MISTAKE_PREFIX + id;
     const prior = readMistakeStates().find((record) => record.id === id);
+    if (!mistake && (!prior || prior.choice === null)) return true;
     const now = Date.now();
     let recordedAt = now;
     try { recordedAt = timestamp(JSON.parse(localStorage.getItem(key) ?? 'null')?.recordedAt) || now; }

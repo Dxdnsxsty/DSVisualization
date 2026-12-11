@@ -9,9 +9,9 @@ export const linkSearch: AlgorithmMeta = {
   summary: '沿 next 指针逐个比较，观察 p 的移动与终止条件。',
   complexity: { time: 'O(n)', space: 'O(1)', extra: '链式存储不支持随机访问' },
   difficulty: '入门',
-  inputHint: '输入若干整数：最后一个数是查找目标，其余是链表各结点的值。',
+  inputHint: '数据框填写链表各结点的值，目标单独填写。',
   defaultInput: [10, 20, 30, 40, 30],
-  input: { min: -999, max: 999, minLen: 2, maxLen: 9 },
+  input: { format: 'search-target', min: -999, max: 999, minLen: 2, maxLen: 9 },
   code: {
     cpp: [
       { text: '#include <iostream>' },

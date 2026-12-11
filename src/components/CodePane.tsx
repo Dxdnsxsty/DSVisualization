@@ -29,6 +29,12 @@ export function CodePane({ algo }: { algo: AlgorithmMeta }) {
       : token.text;
   const displayCode = () => tokenLines.map((line) => line.map(displayToken).join('')).join('\n');
   const [copied, setCopied] = useState(false);
+  const [manualCopy, setManualCopy] = useState(false);
+  const manualCode = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    if (manualCopy) manualCode.current?.focus();
+  }, [manualCopy]);
 
   const boxRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<HTMLDivElement>(null);
@@ -77,10 +83,14 @@ export function CodePane({ algo }: { algo: AlgorithmMeta }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(displayCode());
+      setManualCopy(false);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
       setCopied(false);
+      setManualCopy(true);
+      manualCode.current?.focus();
+      manualCode.current?.select();
     }
   };
 
@@ -140,6 +150,12 @@ export function CodePane({ algo }: { algo: AlgorithmMeta }) {
           <button className="mini" onClick={download}>{t("下载")}</button>
         </span>
       </div>
+
+      {manualCopy && <div className="code-copy-fallback">
+        <p role="status">{t('无法自动复制，请手动复制下方代码。')}</p>
+        <textarea ref={manualCode} aria-label={t('手动复制代码')} readOnly rows={5} value={displayCode()}
+          onFocus={(event) => event.currentTarget.select()} />
+      </div>}
 
       <div className="code-lines" ref={boxRef}>
         <div className="code-caret" ref={caretRef} aria-hidden="true" />
