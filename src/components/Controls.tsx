@@ -20,7 +20,14 @@ export function Controls({ fullscreen = false }: { fullscreen?: boolean }) {
   const showPractice = !fullscreen && supportsCustomPractice(slug);
   const canPractice = useMemo(() => showPractice && hasCustomPracticeQuestion(slug, p.trace), [showPractice, slug, p.trace]);
 
-  // 阶段去重：同名阶段只保留首次出现的步骤，点击即可跳转
+  const starts = useMemo(() => fullscreen ? [] : usePlayer.getState().phaseStarts().map(s => s.index),
+    [fullscreen, p.trace]);
+  const nextStart = starts.findIndex(index => index > p.step);
+  const current = (nextStart < 0 ? starts.length : nextStart) - 1;
+  function seek(index: number) {
+    usePlayer.getState().setPlaying(false);
+    p.setStep(index);
+  }
   const phases = useMemo(() => {
     const result: { name: string; index: number }[] = [];
     const seen = new Set<string>();
@@ -63,8 +70,15 @@ export function Controls({ fullscreen = false }: { fullscreen?: boolean }) {
 
       {!fullscreen && <div className="phase-chips">
         <span className="muted">{t("阶段跳转")}</span>
+        {starts.length > 1 && <div className="phase-nav">
+          <button className="mini" aria-label={t("上一阶段")} title={t("上一阶段")} disabled={current <= 0}
+            onClick={() => seek(starts[current - 1])}>‹</button>
+          <span>{current + 1} / {starts.length}</span>
+          <button className="mini" aria-label={t("下一阶段")} title={t("下一阶段")} disabled={nextStart < 0}
+            onClick={() => seek(starts[nextStart])}>›</button>
+        </div>}
         {phases.map((ph) => (
-          <button key={ph.name} className={cur?.phase === ph.name ? 'chip active' : 'chip'} onClick={() => p.setStep(ph.index)}>
+          <button key={ph.name} className={cur?.phase === ph.name ? 'chip active' : 'chip'} onClick={() => seek(ph.index)}>
             {t(ph.name)}
           </button>
         ))}

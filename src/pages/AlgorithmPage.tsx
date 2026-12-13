@@ -28,7 +28,8 @@ function PlayerStage({ stageRef, onFullscreen, fullscreenError }: Pick<Props, 's
 
 function PlayerVariables() {
   const step = usePlayer((state) => state.trace[state.step]);
-  return step ? <VarPane step={step} /> : null;
+  const previous = usePlayer((state) => state.trace[state.step - 1]);
+  return step ? <VarPane step={step} previous={previous} /> : null;
 }
 
 export function AlgorithmPage({ slug, comparison, stageRef, onFullscreen, fullscreenError, mobileTab, onNavigate }: Props) {

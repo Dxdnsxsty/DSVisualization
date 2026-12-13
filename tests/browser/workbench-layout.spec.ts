@@ -1,5 +1,22 @@
 import { expect, test } from '@playwright/test';
 
+test('阶段切换暂停播放，组合键不改变进度', async ({ page }) => {
+  await page.goto('/#/algo/sort/quick-sort');
+  const panel = page.locator('.col-center > .controls-panel');
+  const slider = panel.getByRole('slider');
+  await expect(slider).toHaveValue('0');
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(slider).toHaveValue('0');
+  await panel.locator('.primary').first().click();
+  await panel.getByRole('button', { name: '下一阶段' }).click();
+  await expect(panel.locator('.controls .primary')).toHaveText('播放');
+  await expect(slider).not.toHaveValue('0');
+  await expect(panel.locator('.phase-nav span')).toHaveText(/^2 \/ /);
+  await panel.getByRole('button', { name: '上一阶段' }).click();
+  await expect(slider).toHaveValue('0');
+  await expect(panel.getByRole('button', { name: '上一阶段' })).toBeDisabled();
+});
+
 test('工作台使用桌面宽度、侧栏保持可见，窄屏代码不撑宽页面', async ({ page }, testInfo) => {
   const desktop = testInfo.project.name === 'desktop';
   await page.setViewportSize(desktop ? { width: 1920, height: 960 } : { width: 320, height: 750 });

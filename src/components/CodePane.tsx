@@ -189,7 +189,7 @@ export function CodePane({ algo }: { algo: AlgorithmMeta }) {
   );
 }
 
-export function VarPane({ step }: { step: TraceStep }) {
+export function VarPane({ step, previous }: { step: TraceStep; previous?: TraceStep }) {
   const t = useTranslate();
   const [tab, setTab] = useState<'vars' | 'stack'>('vars');
   return (
@@ -203,9 +203,14 @@ export function VarPane({ step }: { step: TraceStep }) {
       </header>
       {tab === 'vars' ? (
         <div className="var-grid">
-          {Object.entries(step.vars).map(([k, v]) => (
-            <div key={k} className="var-item"><span>{t(k)}</span><code>{t(String(v))}</code></div>
-          ))}
+          {Object.entries(step.vars).map(([k, v]) => {
+            const before = previous?.vars[k];
+            const changed = previous && before !== v;
+            return <div key={k} className={changed ? 'var-item changed' : 'var-item'}
+              title={changed && before !== undefined ? `${t(String(before))} → ${t(String(v))}` : undefined}>
+              <span>{t(k)}</span><code>{t(String(v))}</code>
+            </div>;
+          })}
         </div>
       ) : (
         <div className="var-empty">

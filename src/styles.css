@@ -617,6 +617,13 @@ select:hover { border-color: #d8dbe3; }
   border-top: 1px solid var(--border);
 }
 .chip { font-size: 12px; padding: 3px 10px; border-radius: var(--radius-pill); }
+.phase-nav { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.phase-nav button.mini { font-size: 18px; line-height: 1; min-width: 30px; }
+@media (max-width: 640px) {
+  .phase-nav button.mini, .phase-chips .chip { min-height: 36px; }
+  .phase-nav button.mini { min-width: 40px; }
+  .controls input.progress { height: 32px; }
+}
 .chip.active {
   background: var(--accent);
   border-color: var(--accent);
@@ -834,6 +841,8 @@ select:hover { border-color: #d8dbe3; }
   font-size: 12px;
 }
 .var-item span { color: var(--muted); }
+.var-item.changed { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
+.var-item.changed code { color: var(--accent-dark); font-weight: 600; }
 .var-item code { color: var(--text); font-size: 13px; font-weight: 500; }
 .var-empty {
   font-size: 13px;

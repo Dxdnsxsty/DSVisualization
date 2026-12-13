@@ -3246,6 +3246,8 @@
   "阶乘的递归定义是 fact(n) = n × fact(n-1)，出口为 fact(0) = 1。求解时先一层层向下把问题化小（压栈），到达出口后再一层层把结果乘回去（弹栈）。所以递归的执行顺序是「先递后归」，返回值的方向与调用方向正好相反。": "Factorial follows fact(n) = n × fact(n−1), with base case fact(0) = 1. Calls build up on the stack until the base case returns. The stack then unwinds, multiplying by n at each returning call.",
   "阶乘递归的终止条件通常是？": "The condition of termination of the factor is usually?",
   "阶段跳转": "Jump to Phase",
+  "上一阶段": "Previous phase",
+  "下一阶段": "Next phase",
   "除堆顶外其余部分仍满足堆性质，只需对新堆顶做一次向下调整。": "The subtrees still satisfy the heap property, so a single sift-down from the new root is sufficient.",
   "除线性探测外，还有二次探测（跳跃式探测，缓解一次堆积）、链地址法（同义词挂成链表，删除方便）。线性探测的优点是实现简单、缓存友好，缺点是删除麻烦、堆积明显。": "Quadratic probing varies the step size to reduce primary clustering. Separate chaining stores colliding keys in linked lists and simplifies deletion. Linear probing is simple and cache-friendly, but clustering and deletion need care.",
   "随堂自测": "Quick Quiz",

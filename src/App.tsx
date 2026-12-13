@@ -2,7 +2,8 @@ import { useLocale } from './i18n';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { navigate, useRoute, type ComparisonReplay } from './engine/router';
 import { usePlayer } from './engine/player';
-import { completedPlayerSlug, saveVisiblePlayerProgress, schedulePlayerAdvance, syncPlayerRoute } from './engine/player-route';
+import { completedPlayerSlug, visiblePlayerProgress, schedulePlayerAdvance, syncPlayerRoute } from './engine/player-route';
+import { saveLessonProgress, type LessonProgress } from './engine/learning-progress';
 import { clearScroll } from './engine/scroll';
 import { MapPage } from './pages/MapPage';
 import { markStudyMilestone } from './engine/study-storage';
@@ -18,7 +19,27 @@ function PlayerEffects({ slug }: { slug: string }) {
   const step = usePlayer((state) => state.step);
   const speed = usePlayer((state) => state.speed);
   const trace = usePlayer((state) => state.trace);
-  useLayoutEffect(() => { saveVisiblePlayerProgress(slug); }, [slug, loadedSlug, step, trace]);
+  const pending = useRef<LessonProgress>();
+  const flush = useCallback(() => {
+    if (pending.current) saveLessonProgress(pending.current);
+    pending.current = undefined;
+  }, []);
+  useLayoutEffect(() => flush, [slug, flush]);
+  useLayoutEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(flush, 1500);
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', flush);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', flush);
+    };
+  }, [playing, slug, trace, flush]);
+  useLayoutEffect(() => {
+    pending.current = visiblePlayerProgress(slug);
+    if (!playing) flush();
+  }, [slug, loadedSlug, step, trace, playing, flush]);
   useEffect(() => schedulePlayerAdvance(slug), [slug, loadedSlug, playing, step, speed, trace]);
   useEffect(() => {
     const completed = completedPlayerSlug(slug);
@@ -79,13 +100,13 @@ export default function App() {
   // 按键触发时读取最新状态，不随播放步骤反复绑定监听器。
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest('dialog[open]')) return;
       if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
       const p = usePlayer.getState();
       if (route.name !== 'algo' || route.slug !== p.slug) return;
-      if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === 'f' || e.key === 'F') {
         if (!e.repeat) toggleFullscreen();
         return;
       }
