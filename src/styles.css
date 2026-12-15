@@ -295,6 +295,8 @@ select:hover { border-color: #d8dbe3; }
 /* ── 目录：hover/当前 = 淡蓝底 + 左侧竖条 ─────────────────────── */
 .catalog { display: flex; flex-direction: column; padding: 14px; max-height: calc(100dvh - var(--sidebar-top) - 16px); }
 .catalog-search { width: 100%; margin-bottom: 10px; }
+.catalog-toggle { display: grid; place-items: center; margin: -4px -3px -4px auto; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--text); }
+.catalog-toggle:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
 .cat-scroll { min-height: 0; overflow-y: auto; margin: 0 -6px; padding: 0 6px; overscroll-behavior-y: contain; }
 .cat-group { margin-bottom: 16px; }
 .cat-title {

@@ -53,10 +53,17 @@ test('分类、收藏、操作、最近访问与教材视图', async ({ page }) 
 test('目录按当前结构展开，搜索跨分类并可清除', async ({ page }) => {
   await page.goto('/#/algo/tree/bst-insert');
   const tab = page.locator('.mobile-tabs').getByText('目录');
+  await expect(tab).toBeAttached();
   if (await tab.isVisible()) await tab.click();
   const nav = page.locator('.catalog');
   await expect(nav.locator('[aria-expanded=true]')).toHaveCount(2);
+  await nav.getByRole('button', { name: '全部展开' }).click();
+  await expect(nav.locator('.cat-item')).toHaveCount(algorithms.length);
+  await nav.getByRole('button', { name: '全部收起' }).click();
+  await expect(nav.locator('.cat-item')).toHaveCount(0);
+  await nav.getByRole('button', { name: '全部展开' }).click();
   await nav.locator('input').fill('bfs');
+  await expect(nav.locator('.catalog-toggle')).toBeDisabled();
   await expect(nav.locator('.cat-item')).toHaveCount(1);
   await nav.locator('input').fill('');
   await expect(nav.locator('[aria-current]')).toContainText('二叉排序树 · 插入');
