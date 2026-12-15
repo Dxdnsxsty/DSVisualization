@@ -1,6 +1,6 @@
 import { useTranslate } from '../i18n';
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { algorithms, getAlgorithm } from '../algorithms/registry';
+import { getAlgorithm } from '../algorithms/registry';
 import { directory, filters, readList, saveList, topics } from '../engine/directory';
 import { validateLessonProgress } from '../engine/learning-progress';
 import { readStudyData, subscribeStudy } from '../engine/study-storage';
@@ -16,6 +16,7 @@ export function MapPage({ view = '' }: { view?: string }) {
   const savedLesson = useSyncExternalStore(subscribeStudy, lessonSnapshot);
   const lesson = useMemo(() => validateLessonProgress(JSON.parse(savedLesson)), [savedLesson]);
   const [query, setQuery] = useState('');
+  const [manage, setManage] = useState(false);
   const [favorites, setFavorites] = useState(() => readList('favorites'));
   const [recent] = useState(() => readList('recent'));
   const searching = !!query.trim();
@@ -56,9 +57,7 @@ export function MapPage({ view = '' }: { view?: string }) {
   return (
     <main className="page map-page">
       <div className="map-header">
-        <div className="page-intro"><h1>{t("算法地图")}</h1>
-          <span className="muted">{topics.length} {t("个分类")} · {algorithms.length} {t("个可视化演示")}</span>
-        </div>
+        <div className="page-intro"><h1>{t("算法地图")}</h1></div>
         <div className="map-search">
           <label htmlFor="map-search">{t("搜索算法")}</label>
           <input id="map-search" type="search" value={query} onChange={e => setQuery(e.target.value)}
@@ -114,16 +113,20 @@ export function MapPage({ view = '' }: { view?: string }) {
             : <div className={chapters ? 'card-grid chapter-grid' : 'card-grid'}>{items.map(operation)}</div>}
         </section>;
       })}
-      {overview && lesson && (
-        <section className="panel resume-lesson" aria-label={t("上次学习")}>
-          <div>
+      {overview && (
+        <section className={lesson ? "panel resume-lesson" : "records-only"} aria-label={t(lesson ? "上次学习" : "记录管理")}>
+          {lesson && <div className="resume-title">
             <span className="muted">{t(`上次学习 · 第 ${lesson.step + 1} 步`)}</span>
             <h2>{t(lesson.title)}</h2>
-          </div>
-          <button type="button" className="primary" onClick={() => navigate(algorithmReplayPath(lesson.slug, lesson))}>{t("继续上次学习")}</button>
+          </div>}
+          <button type="button" className="records-toggle" aria-expanded={manage} aria-controls="backup-actions" onClick={() => setManage(!manage)}>
+            {t("记录管理")}
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 6l5 5 5-5" /></svg>
+          </button>
+          {lesson && <button type="button" className="primary" onClick={() => navigate(algorithmReplayPath(lesson.slug, lesson))}>{t("继续上次学习")}</button>}
+          <div id="backup-actions" hidden={!manage}><StudyBackup /></div>
         </section>
       )}
-      {overview && <StudyBackup />}
     </main>
   );
 }

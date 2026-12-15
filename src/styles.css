@@ -981,6 +981,18 @@ select:hover { border-color: #d8dbe3; }
   margin-bottom: 24px;
 }
 .resume-lesson h2 { font-size: 18px; margin: 2px 0 0; }
+.map-header .page-intro h1 { margin: 0; }
+.resume-title { flex: 1 1 180px; }
+.records-only { display: flex; flex-wrap: wrap; justify-content: flex-end; }
+.records-toggle { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); background: transparent; border: 0; font-size: 13px; }
+.records-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+#backup-actions { flex-basis: 100%; border-top: 1px solid var(--border); padding-top: 12px; }
+#backup-actions .study-backup { justify-content: flex-end; margin: 0; }
+@media (max-width: 600px) {
+  .resume-title { flex-basis: 100%; }
+  .panel.resume-lesson { gap: 8px; }
+  .resume-lesson button { white-space: normal; }
+}
 .map-section { margin-bottom: 32px; }
 .map-section h2 {
   display: flex; align-items: center; gap: 10px;

@@ -16,6 +16,8 @@ test('演示和练习分别记录，JSON 备份可合并并继续上次演示', 
   await expect(page.getByRole('button', { name: '只练错题（1）' })).toBeVisible();
   await page.goto('/#/map');
   const pending = page.waitForEvent('download');
+  await expect(page.getByText('导出学习记录')).toBeHidden();
+  await page.getByRole('button', { name: '记录管理' }).click();
   await page.getByRole('button', { name: '导出学习记录' }).click();
   const file = await pending;
   const backup = await readFile(await file.path());
@@ -32,6 +34,7 @@ test('演示和练习分别记录，JSON 备份可合并并继续上次演示', 
   await page.reload();
 
   const input = page.getByLabel('学习记录文件');
+  await page.getByRole('button', { name: '记录管理' }).click();
   await input.setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"version":99}') });
   await expect(page.getByRole('status')).toContainText('无法导入');
   await expect(page.getByRole('button', { name: '继续上次学习' })).toHaveCount(0);
@@ -46,6 +49,7 @@ test('演示和练习分别记录，JSON 备份可合并并继续上次演示', 
   await page.locator('.lab-options').getByRole('button', { name: '999', exact: true }).click();
   await expect(page.getByRole('button', { name: '只练错题（0）' })).toBeVisible();
   await page.goto('/#/map');
+  await page.getByRole('button', { name: '记录管理' }).click();
   await input.setInputFiles({ name: file.suggestedFilename(), mimeType: 'application/json', buffer: backup });
   await expect(page.getByRole('status')).toContainText('学习记录已合并');
   await page.goto('/#/lab');
@@ -58,11 +62,15 @@ test('备份在两个独立浏览器环境按更新时间同步解决和再次�
   const backup = async (source: typeof page) => {
     await source.goto(new URL('/#/map', baseURL).href);
     const pending = source.waitForEvent('download');
+    await source.getByRole('button', { name: '记录管理' }).click();
     await source.getByRole('button', { name: '导出学习记录' }).click();
     return readFile(await (await pending).path());
   };
   const restore = async (target: typeof page, data: Buffer) => {
     await target.goto(new URL('/#/map', baseURL).href);
+    const toggle = target.getByRole('button', { name: '记录管理' });
+    if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+    await expect(target.getByRole('button', { name: '导入学习记录' })).toBeVisible();
     await target.getByLabel('学习记录文件').setInputFiles({ name: 'study.json', mimeType: 'application/json', buffer: data });
     await expect(target.getByRole('status')).toContainText('学习记录已合并');
     await target.goto(new URL('/#/lab', baseURL).href);
