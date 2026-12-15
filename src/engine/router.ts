@@ -4,7 +4,7 @@ export interface AlgorithmReplay { input: number[]; step: number }
 export interface ExerciseReplay extends AlgorithmReplay { slug: string }
 export interface ComparisonReplay { left: string; right: string; input: number[]; steps: [number, number] }
 
-export type Route = { name: 'map' } | { name: 'lab'; exercise?: ExerciseReplay } |
+export type Route = { name: 'map'; view?: string } | { name: 'lab'; exercise?: ExerciseReplay } |
   { name: 'compare'; comparison?: ComparisonReplay; graph?: true } |
   { name: 'algo'; slug: string; replay?: AlgorithmReplay; comparison?: ComparisonReplay };
 
@@ -52,7 +52,10 @@ export function parseHash(): Route {
     }
     return { name: 'algo', slug };
   }
-  if (h === 'map') return { name: 'map' };
+  if (h === 'map' && queryAt !== -1) {
+    const view = new URLSearchParams(hash.slice(queryAt + 1)).get('view');
+    if (view) return { name: 'map', view };
+  }
   if (h === 'lab') {
     if (queryAt !== -1) {
       const params = new URLSearchParams(hash.slice(queryAt + 1));

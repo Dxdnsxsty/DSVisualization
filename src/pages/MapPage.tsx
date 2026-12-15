@@ -1,35 +1,120 @@
 import { useTranslate } from '../i18n';
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { categories, getAlgorithm } from '../algorithms/registry';
-import { matchesAlgorithm } from '../engine/algorithm-search';
-import type { AlgorithmMeta } from '../engine/types';
+import { algorithms, getAlgorithm } from '../algorithms/registry';
+import { directory, filters, readList, saveList, topics } from '../engine/directory';
 import { validateLessonProgress } from '../engine/learning-progress';
 import { readStudyData, subscribeStudy } from '../engine/study-storage';
 import { algorithmReplayPath, navigate } from '../engine/router';
 import { StudyBackup } from '../components/StudyBackup';
+import { TopicArt } from '../components/TopicArt';
 
 const lessonSnapshot = () => JSON.stringify(readStudyData().lastLesson);
+const modes = [['', '全部分类'], ['all', '全部展开'], ['chapters', '教材章节']] as const;
 
-/** 算法地图：按课程章节铺开，是真实功能，不是占位。 */
-export function MapPage() {
+export function MapPage({ view = '' }: { view?: string }) {
   const t = useTranslate();
   const savedLesson = useSyncExternalStore(subscribeStudy, lessonSnapshot);
   const lesson = useMemo(() => validateLessonProgress(JSON.parse(savedLesson)), [savedLesson]);
   const [query, setQuery] = useState('');
-  const groups = categories.map((category) => ({
-    category,
-    visible: category.slugs.map(getAlgorithm).filter((algo): algo is AlgorithmMeta =>
-      !!algo && matchesAlgorithm(algo, category.title, query, t)),
-  }));
-  const count = groups.reduce((total, { visible }) => total + visible.length, 0);
+  const [favorites, setFavorites] = useState(() => readList('favorites'));
+  const [recent] = useState(() => readList('recent'));
+  const searching = !!query.trim();
+  const chapters = !searching && view === 'chapters';
+  const active = topics.find(topic => topic.id === view);
+  const filter = filters.find(([id]) => id === view);
+  const overview = !searching && !active && !filter && view !== 'all' && view !== 'chapters';
+  const groups = overview ? [] : directory(query, t, searching ? '' : view)
+    .filter(topic => searching || !active || active.id === topic.id);
+  const count = groups.flatMap(g => g.families).reduce((n, f) => n + f.items.length, 0);
+
+  function browse(next: string) {
+    setQuery('');
+    navigate(next ? 'map?view=' + next : 'map');
+    window.scrollTo(0, 0);
+  }
+
+  function star(slug: string) {
+    const saved = favorites.includes(slug);
+    const label = t(saved ? '取消收藏' : '收藏') + ' · ' + t(getAlgorithm(slug)!.title);
+    return <button className="star" aria-pressed={saved} aria-label={label} title={label} onClick={() => {
+      const next = saved ? favorites.filter(s => s !== slug) : [slug, ...favorites];
+      saveList('favorites', next);
+      setFavorites(next);
+    }}>{saved ? '★' : '☆'}</button>;
+  }
+
+  function shortcuts(title: string, slugs: string[]) {
+    if (!slugs.length) return null;
+    return <section className="shortcuts">
+      <h2>{t(title)}</h2>
+      {slugs.map(slug => <div key={slug}>
+        <button onClick={() => navigate('algo/' + slug)}>{t(getAlgorithm(slug)!.title)}</button>{star(slug)}
+      </div>)}
+    </section>;
+  }
+
   return (
-    <div className="page map-page">
-      <div className="page-intro">
-        <h1>{t("算法地图")}</h1>
-        <p>{t("按《数据结构》课程章节组织。点开任一算法即可分步播放、对照代码、查看变量，并做随堂自测。")}</p>
+    <main className="page map-page">
+      <div className="map-header">
+        <div className="page-intro"><h1>{t("算法地图")}</h1>
+          <span className="muted">{topics.length} {t("个分类")} · {algorithms.length} {t("个可视化演示")}</span>
+        </div>
+        <div className="map-search">
+          <label htmlFor="map-search">{t("搜索算法")}</label>
+          <input id="map-search" type="search" value={query} onChange={e => setQuery(e.target.value)}
+            placeholder={t("搜索结构、算法、缩写或章节")} />
+        </div>
       </div>
-      <StudyBackup />
-      {lesson && (
+      {overview && <>
+        {shortcuts('我的收藏', favorites)}
+        {shortcuts('最近访问', recent.filter(s => !favorites.includes(s)))}
+      </>}
+      <div className="map-modes">
+        {modes.map(([id, label]) => <button key={id} aria-pressed={!searching && (id ? view === id : overview)}
+          onClick={() => browse(id)}>{t(label)}</button>)}
+        {searching && <span className="muted" role="status">{t(count ? `找到 ${count} 个算法` : '未找到匹配的算法')}</span>}
+        {!active && !searching && <select aria-label={t("筛选类型")} value={filter?.[0] ?? ''} onChange={e => browse(e.target.value)}>
+          <option value="">{t("所有类型")}</option>
+          {filters.map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
+        </select>}
+        {active && !searching && <select aria-label={t("切换分类")} value={view} onChange={e => browse(e.target.value)}>
+          {topics.map(topic => <option key={topic.id} value={topic.id}>{t(topic.title)}</option>)}
+        </select>}
+      </div>
+      {overview && <div className="topic-grid">
+        {topics.map(topic => <button className="topic-card" key={topic.id} onClick={() => browse(topic.id)}>
+          <TopicArt id={topic.id} />
+          <strong>{t(topic.title)}</strong>
+          <span>{topic.families.flatMap(f => f.items).length} {t("个演示")}　→</span>
+        </button>)}
+      </div>}
+      {groups.map(topic => {
+        const items = topic.families.flatMap(f => f.items);
+        const grouped = !searching && active && topic.families.some(f => f.items.length > 1);
+        const operation = (a: typeof items[number]) => (
+          <div key={a.slug} className={grouped ? 'map-operation' : 'map-operation algo-card'}>
+            <button aria-label={t(a.title)} title={t(a.title) + ' · ' + t(a.summary)} onClick={() => navigate('algo/' + a.slug)}>
+              <span className="card-title">{t(a.title)}</span>
+              {chapters && <span className="card-summary">{t(a.summary)}</span>}
+              <span className="card-meta">
+                <span>{t(a.complexity.time)}</span>
+                <span className={a.difficulty === '入门' ? 'level basic' : 'level'}>{t(a.difficulty)}</span>
+              </span>
+            </button>
+            {star(a.slug)}
+          </div>
+        );
+        return <section className="map-section" key={topic.id}>
+          <h2>{!chapters && <TopicArt id={topic.id} />}{t(topic.title)}<span className="map-count">{items.length}</span></h2>
+          {grouped
+            ? topic.families.map(f => <article className="family-row algo-card" key={f.items[0].slug}>
+                <h3>{t(f.title)}</h3>
+                <div className="card-grid">{f.items.map(operation)}</div>
+              </article>)
+            : <div className={chapters ? 'card-grid chapter-grid' : 'card-grid'}>{items.map(operation)}</div>}
+        </section>;
+      })}
+      {overview && lesson && (
         <section className="panel resume-lesson" aria-label={t("上次学习")}>
           <div>
             <span className="muted">{t(`上次学习 · 第 ${lesson.step + 1} 步`)}</span>
@@ -38,36 +123,8 @@ export function MapPage() {
           <button type="button" className="primary" onClick={() => navigate(algorithmReplayPath(lesson.slug, lesson))}>{t("继续上次学习")}</button>
         </section>
       )}
-      <div className="map-search">
-        <label htmlFor="map-search">{t("搜索算法")}</label>
-        <input id="map-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("算法名、缩写或章节，如 BFS")} />
-        {query.trim() && <span className="muted" role="status">{t(count ? `找到 ${count} 个算法` : '未找到匹配的算法')}</span>}
-      </div>
-      {groups.filter(({ category, visible }) => visible.length || (!query.trim() && category.stub)).map(({ category: cat, visible }) => (
-        <section className="map-section" key={cat.id}>
-          <h2>{t(cat.title)} {cat.stub && <span className="badge">{t(cat.stub)}</span>}</h2>
-          <div className="card-grid">
-            {visible.map((a) => {
-              return (
-                <button className="algo-card" key={a.slug} onClick={() => navigate('algo/' + a.slug)}>
-                  <span className="card-title">{t(a.title)}</span>
-                  <span className="card-summary">{t(a.summary)}</span>
-                  <span className="card-meta">{t(a.complexity.time)} · {t(a.difficulty)}</span>
-                </button>
-              );
-            })}
-            {cat.stub && (
-              <div className="algo-card empty">
-                <span className="card-title">{t("等待贡献")}</span>
-                <span className="card-summary">{t("新建一个算法文件，在 registry 登记即可。")}</span>
-                <span className="card-meta">{t("详见 README 贡献指南")}</span>
-              </div>
-            )}
-          </div>
-        </section>
-      ))}
-    </div>
+      {overview && <StudyBackup />}
+    </main>
   );
 }
 

@@ -10,6 +10,7 @@ import { CodePane, VarPane } from '../components/CodePane';
 import { Catalog } from '../components/Catalog';
 import { Explain } from '../components/Explain';
 import { NotFound } from './MapPage';
+import { familyFor, recordVisit } from '../engine/directory';
 
 interface Props {
   slug: string;
@@ -38,6 +39,8 @@ function PlayerVariables() {
 export function AlgorithmPage({ slug, comparison, stageRef, onFullscreen, fullscreenError, mobileTab, onNavigate }: Props) {
   const t = useTranslate();
   const algo = getAlgorithm(slug);
+  const family = familyFor(slug);
+  useLayoutEffect(() => { recordVisit(slug); }, [slug]);
 
   // 绘制前恢复滚动位置：配合 Catalog 里的 rememberScroll，连点算法时页面不跳回顶部
   useLayoutEffect(() => { restoreScroll(); }, [slug]);
@@ -58,6 +61,13 @@ export function AlgorithmPage({ slug, comparison, stageRef, onFullscreen, fullsc
             {comparison && <button type="button" className="mini" onClick={() => navigate(comparisonReplayPath(comparison))}>{t("返回对比")}</button>}
           </div>
           <p className="summary">{t(algo.summary)}</p>
+          {family && family.items.length > 1 && <div className="operation-switch" role="group" aria-label={t("切换操作")}>
+            {family.items.map(item => <button key={item.slug} className="mini"
+              aria-pressed={item.slug === slug} onClick={() => {
+                if (item.slug !== slug) navigate('algo/' + item.slug);
+                onNavigate?.();
+              }}>{t(item.title)}</button>)}
+          </div>}
         </header>
 
         <aside className="col col-left">

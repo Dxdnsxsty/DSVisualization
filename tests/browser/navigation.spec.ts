@@ -34,6 +34,7 @@ test('从二叉树切到阶乘时移除旧输入栏', async ({ page }) => {
   await dialog.getByLabel('层序输入').fill('A, null, B');
   await dialog.getByRole('button', { name: '确定', exact: true }).click();
   await mobileTab(page, '目录');
+  await page.locator('.catalog').getByRole('button', { name: '栈与队列', exact: true }).click();
   await page.locator('.catalog').getByRole('button', { name: '递归 · 求阶乘', exact: true }).click();
   await expect(page.locator('h1')).toHaveText('递归 · 求阶乘');
   await expect(page.locator('.col-center .graph-input')).toHaveCount(0);

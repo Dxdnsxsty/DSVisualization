@@ -184,7 +184,7 @@ export default function App() {
             />
           </>
         )}
-        {route.name === 'map' && <MapPage />}
+        {route.name === 'map' && <MapPage view={route.view} />}
         {route.name === 'compare' && <ComparePage key={JSON.stringify([route.graph, route.comparison])}
           comparison={route.comparison} graph={route.graph} cache={comparisonCache.current} />}
         {route.name === 'lab' && <PracticeLab key={JSON.stringify(route.exercise ?? null)} exercise={route.exercise} />}
