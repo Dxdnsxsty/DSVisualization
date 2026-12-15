@@ -23,7 +23,10 @@ interface Props {
 
 function PlayerStage({ stageRef, onFullscreen, fullscreenError }: Pick<Props, 'stageRef' | 'onFullscreen' | 'fullscreenError'>) {
   const scene = usePlayer((state) => state.trace[state.step]?.scene);
-  return scene ? <Stage ref={stageRef} scene={scene} onFullscreen={onFullscreen} fullscreenError={fullscreenError} fullscreenControls={<Controls fullscreen />} /> : null;
+  const step = usePlayer(state => state.step);
+  const speed = usePlayer(state => state.speed);
+  const slug = usePlayer(state => state.slug);
+  return scene ? <Stage key={slug} step={step} speed={speed} ref={stageRef} scene={scene} onFullscreen={onFullscreen} fullscreenError={fullscreenError} fullscreenControls={<Controls fullscreen />} /> : null;
 }
 
 function PlayerVariables() {

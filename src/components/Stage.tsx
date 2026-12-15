@@ -3,6 +3,8 @@ import { forwardRef, useId, useLayoutEffect, useRef, useState, type ReactNode } 
 import type { EdgeState, ListLink, NodeState, Scene, SceneEdge } from '../engine/types';
 import { layoutGraph, layoutTree, type LayoutPoint } from '../engine/layout';
 import { GraphDetails } from './GraphDetails';
+import { useCanvasView } from './useCanvasView';
+import { useStageMotion } from './useStageMotion';
 
 const COLOR: Record<NodeState, { fill: string; stroke: string }> = {
   default: { fill: '#E6F1FB', stroke: '#85B7EB' },
@@ -40,20 +42,22 @@ const NODE_R = 21;
 
 interface Props {
   scene: Scene;
+  speed?: number;
+  step?: number;
   fullscreenControls?: ReactNode;
   onFullscreen?: () => void;
   fullscreenError?: string;
 }
 
 /** SVG 舞台：图元 id 稳定 + CSS transform 过渡 = 简化版 FLIP，交换/插入自带位移动画。 */
-export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, fullscreenControls, onFullscreen, fullscreenError }, ref) {
+export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, step, speed = 1, fullscreenControls, onFullscreen, fullscreenError }, ref) {
   const t = useTranslate();
   const isTreeGraph = scene.kind === 'tree' || scene.kind === 'graph';
-  const canvasRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const viewportRef = useRef<HTMLDivElement>(null);
   const [hintRight, setHintRight] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const { viewportRef, canvasRef, handlers, zoom, change, reset } = useCanvasView(!!onFullscreen, fullscreen);
+  useStageMotion(canvasRef, scene, step, speed);
   const [selectedVertex, setSelectedVertex] = useState<string | null>(null);
   useLayoutEffect(() => { setSelectedVertex(null); }, [scene.shortestPath?.source, Boolean(scene.huffman)]);
   const selectedPath = (scene.shortestPath?.rows ?? scene.huffman?.rows)?.find(({ id }) => id === selectedVertex);
@@ -115,6 +119,11 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, f
         <span>{t("动画舞台")}</span>
         <div className="stage-head-actions">
           <span className="muted">{t(scene.note ?? '')}</span>
+          {onFullscreen && <div className="canvas-tools" title={t("Shift + 滚轮缩放，拖动查看，双击复位")}>
+            <button aria-label={t("缩小画布")} disabled={zoom <= 1} onClick={() => change(-.25)}>−</button>
+            <button aria-label={t("重置画布")} onClick={reset}>{zoom * 100}%</button>
+            <button aria-label={t("放大画布")} disabled={zoom >= 3} onClick={() => change(.25)}>+</button>
+          </div>}
           {onFullscreen && <button className="fullscreen-button" onClick={onFullscreen}
             title={t(fullscreen ? '退出全屏 (F / Esc)' : '进入全屏 (F)')}
             aria-label={t(fullscreen ? '退出全屏' : '进入全屏')} aria-pressed={fullscreen}>
@@ -125,7 +134,8 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, f
         </div>
       </div>
       {fullscreenError && <p className="error" role="alert">{t(fullscreenError)}</p>}
-      <div className="stage-viewport" ref={viewportRef}>
+      <div className="stage-viewport" ref={viewportRef} {...handlers} data-zoomed={zoom > 1}
+        style={{ '--canvas-zoom': zoom } as React.CSSProperties}>
         <div className="stage-content" ref={contentRef}>
         <div className="stage-canvas" ref={canvasRef} onScroll={syncHint}>
           {scene.huffman ? <div className="graph-details-stage">
@@ -665,7 +675,7 @@ function ListArrows({ scene, links, x0, y, cellWidth, cellHeight, gap, arrow }: 
       }
       return <g key={`${from}:${field}`}>
         <title>{t(title)}</title>
-        <path d={path} fill="none" stroke="#5F5E5A" strokeWidth="1.5" strokeLinejoin="round" markerEnd={arrow} />
+        <path data-link={to ?? "NULL"} d={path} fill="none" stroke="#5F5E5A" strokeWidth="1.5" strokeLinejoin="round" markerEnd={arrow} />
         {to === null && <text x={startX} y={bottom + gap + 14} textAnchor="middle" fontSize="11" fill="#5F5E5A" fontFamily="monospace">NULL</text>}
       </g>;
     })}
@@ -771,8 +781,9 @@ function LinearSvg({ scene }: { scene: Scene }) {
           <g key={n.id} style={{
             transform: `translate(${x}px, ${y}px)`,
             // 明确连线和结点位置在同一帧更新，避免箭头暂时指向错误结点。
-            transition: listLinks ? undefined : 'transform 340ms cubic-bezier(0.22, 0.8, 0.2, 1)',
+            transition: listLinks || !grid ? undefined : 'transform 340ms cubic-bezier(0.22, 0.8, 0.2, 1)',
           }}>
+            <g data-pointer={labels.length && !grid ? JSON.stringify(labels) : undefined} data-x={x}>
             {labels.length > 0 && (
               <text x={cw / 2} y={-30} textAnchor="middle" fontSize="12" fill="#3C3489" fontFamily="monospace">
                 {endpointLabels.length ? labels.map((label, index) => (
@@ -786,14 +797,17 @@ function LinearSvg({ scene }: { scene: Scene }) {
             {labels.length > 0 && (
               <path d={`M${cw / 2} -26 V-6`} fill="none" stroke={pointerColor ?? '#534AB7'} strokeWidth={endpointLabels.length ? 1.75 : 1} markerEnd={arrow} />
             )}
+            </g>
             {rowPointer && <g>
               <text x={-28} y={cellHeight / 2} textAnchor="end" dominantBaseline="central" fontSize="12" fill="#3C3489" fontFamily="monospace">{t(rowPointer.label)} = {r}</text>
               <path d={`M-24 ${cellHeight / 2} H-4`} fill="none" stroke="#534AB7" strokeWidth="1.5" markerEnd={arrow} />
             </g>}
+            <g data-cell={!grid && !isList ? n.id : undefined} data-x={x}>
             <rect x={0} y={0} width={cw} height={cellHeight} rx={8} strokeWidth="1" style={{ fill: col.fill, stroke: col.stroke, transition: 'fill 200ms ease, stroke 200ms ease' }} />
             <text x={cw / 2} y={cellHeight / 2} textAnchor="middle" dominantBaseline="central" fontSize={valueFontSize} fontFamily="monospace" fill="#2C2C2A">
               {value}
             </text>
+            </g>
             {showIndex && (
               <text x={cw / 2} y={60} textAnchor="middle" fontSize="11" fill="#5F5E5A" fontFamily="monospace">
                 {t(isList ? (n.label ?? '') : String(idx))}

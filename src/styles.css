@@ -458,7 +458,30 @@ select:hover { border-color: #d8dbe3; }
 .adjacency-graph svg, .adjacency-table .adjacency-svg { min-width: 0; max-width: 100%; height: auto; }
 
 /* 横向滚动提示：右侧渐隐 + 箭头，只提示「还能往右看」，不可点击 */
+.canvas-tools { display: flex; flex: none; align-items: center; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+.canvas-tools button { background: transparent; border: 0; padding: 0; width: 32px; height: 32px; font-size: 18px; }
+.canvas-tools button:nth-child(2) { width: 49px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.canvas-tools button:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+.canvas-tools button:focus-visible { outline-offset: -3px; }
 .stage-viewport { position: relative; }
+.stage-viewport[data-zoomed=true] { user-select: none; cursor: grab; }
+.stage-viewport[data-zoomed=true]:active { cursor: grabbing; }
+.stage:not(:fullscreen) .stage-viewport[data-zoomed=true] .stage-canvas > * {
+  transform-origin: top left;
+  transform: scale(var(--canvas-zoom));
+}
+.stage:fullscreen .stage-viewport[data-zoomed=true] { touch-action: none; }
+.stage:fullscreen .stage-viewport[data-zoomed=true] .stage-content {
+  translate: var(--pan, 0 0);
+  transform: scale(calc(var(--fullscreen-scale, 1) * var(--canvas-zoom)));
+}
+.stage-canvas g, .stage-canvas line { transition-duration: var(--move-time, 340ms) !important; }
+.stage-canvas :is(rect,circle) { transition-duration: var(--color-time, 200ms) !important; }
+@media (max-width: 640px) {
+  .stage-head { flex-wrap: wrap; gap: 4px; }
+  .stage-head-actions { flex-wrap: wrap; gap: 4px; }
+  .stage-head-actions .muted:empty { display: none; }
+}
 .stage-content { display: contents; }
 .stage-fullscreen-controls { display: none; }
 .scroll-hint {
@@ -1102,7 +1125,7 @@ select:hover { border-color: #d8dbe3; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage-canvas g { transition: none !important; }
+  .stage-canvas :is(g,line,rect,circle) { transition: none !important; }
   .code-line { transition: none !important; }
   .code-caret { transition: none !important; }
   .algo-card:hover { transform: none; }

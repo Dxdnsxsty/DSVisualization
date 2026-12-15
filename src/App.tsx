@@ -120,6 +120,7 @@ export default function App() {
         case '1': p.setSpeed(0.5); break;
         case '2': p.setSpeed(1); break;
         case '3': p.setSpeed(2); break;
+        case '4': p.setSpeed(4); break;
         default: break;
       }
     };
