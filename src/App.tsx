@@ -5,7 +5,8 @@ import { usePlayer } from './engine/player';
 import { completedPlayerSlug, visiblePlayerProgress, schedulePlayerAdvance, syncPlayerRoute } from './engine/player-route';
 import { saveLessonProgress, type LessonProgress } from './engine/learning-progress';
 import { clearScroll } from './engine/scroll';
-import { MapPage } from './pages/MapPage';
+import { ThemeControl } from './components/WorkspaceTools';
+import { MapPage, returnToMap } from './pages/MapPage';
 import { markStudyMilestone } from './engine/study-storage';
 
 const AlgorithmPage = lazy(() => import('./pages/AlgorithmPage').then((module) => ({ default: module.AlgorithmPage })));
@@ -17,6 +18,7 @@ function PlayerEffects({ slug }: { slug: string }) {
   const loadedSlug = usePlayer((state) => state.slug);
   const playing = usePlayer((state) => state.playing);
   const step = usePlayer((state) => state.step);
+  const loop = usePlayer(state => state.loop);
   const speed = usePlayer((state) => state.speed);
   const trace = usePlayer((state) => state.trace);
   const pending = useRef<LessonProgress>();
@@ -40,7 +42,7 @@ function PlayerEffects({ slug }: { slug: string }) {
     pending.current = visiblePlayerProgress(slug);
     if (!playing) flush();
   }, [slug, loadedSlug, step, trace, playing, flush]);
-  useEffect(() => schedulePlayerAdvance(slug), [slug, loadedSlug, playing, step, speed, trace]);
+  useEffect(() => schedulePlayerAdvance(slug), [slug, loadedSlug, playing, step, speed, trace, loop]);
   useEffect(() => {
     const completed = completedPlayerSlug(slug);
     if (completed) markStudyMilestone(completed, 'watched');
@@ -75,7 +77,7 @@ export default function App() {
     if (prevRouteName.current !== route.name) {
       prevRouteName.current = route.name;
       clearScroll();
-      window.scrollTo(0, 0);
+      if (route.name !== 'map') window.scrollTo(0, 0);
       if (route.name === 'algo') setTab('stage');
     }
   }, [route.name]);
@@ -133,12 +135,13 @@ export default function App() {
       <header className="topbar">
         <button className="brand" onClick={() => navigate('map')}>DS<span>·</span>Visual</button>
         <nav className="topnav">
-          <button className={route.name === 'map' ? 'active' : ''} onClick={() => navigate('map')}>{t("算法地图")}</button>
+          <button className={route.name === 'map' ? 'active' : ''} onClick={() => route.name === 'map' ? navigate('map') : returnToMap()}>{t("算法地图")}</button>
           <button className={route.name === 'algo' ? 'active' : ''} onClick={() => navigate('algo/sort/select-sort')}>{t("可视化")}</button>
           <button className={route.name === 'compare' ? 'active' : ''} onClick={() => navigate('compare')}>{t("算法对比")}</button>
           <button className={route.name === 'lab' ? 'active' : ''} onClick={() => navigate('lab')}>{t("练习中心")}</button>
         </nav>
         <div className="topright">
+          <ThemeControl />
           <button
             type="button"
             className="language-switch"

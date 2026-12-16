@@ -30,6 +30,10 @@ export function readComparisonReplay(params: URLSearchParams): ComparisonReplay 
 /** hash 路由：纯静态托管无需服务器 rewrite，链接可直接分享给同学。 */
 export function parseHash(): Route {
   const hash = window.location.hash.replace(/^#\/?/, '');
+  if (!hash && typeof document !== 'undefined') {
+    const slug = document.getElementById('root')?.dataset.algorithm;
+    if (slug) return { name: 'algo', slug };
+  }
   const queryAt = hash.indexOf('?');
   let h: string;
   try {

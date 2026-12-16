@@ -9,6 +9,7 @@ import { Controls, InputBar } from '../components/Controls';
 import { CodePane, VarPane } from '../components/CodePane';
 import { Catalog } from '../components/Catalog';
 import { Explain } from '../components/Explain';
+import { Favorite, ShortcutHelp, usePanels } from '../components/WorkspaceTools';
 import { NotFound } from './MapPage';
 import { familyFor, recordVisit } from '../engine/directory';
 
@@ -27,7 +28,7 @@ function PlayerStage({ stageRef, onFullscreen, fullscreenError }: Pick<Props, 's
   const step = usePlayer(state => state.step);
   const speed = usePlayer(state => state.speed);
   const slug = usePlayer(state => state.slug);
-  return scene ? <Stage key={slug} step={step} speed={speed} ref={stageRef} scene={scene} onFullscreen={onFullscreen} fullscreenError={fullscreenError} fullscreenControls={<Controls fullscreen />} /> : null;
+  return scene ? <Stage sortable={slug.startsWith('sort/')} key={slug} step={step} speed={speed} ref={stageRef} scene={scene} onFullscreen={onFullscreen} fullscreenError={fullscreenError} fullscreenControls={<Controls fullscreen />} /> : null;
 }
 
 function PlayerVariables() {
@@ -40,6 +41,7 @@ export function AlgorithmPage({ slug, comparison, stageRef, onFullscreen, fullsc
   const t = useTranslate();
   const algo = getAlgorithm(slug);
   const family = familyFor(slug);
+  const panels = usePanels();
   useLayoutEffect(() => { recordVisit(slug); }, [slug]);
 
   // 绘制前恢复滚动位置：配合 Catalog 里的 rememberScroll，连点算法时页面不跳回顶部
@@ -49,16 +51,18 @@ export function AlgorithmPage({ slug, comparison, stageRef, onFullscreen, fullsc
 
   return (
     <div className="workbench" data-tab={mobileTab}>
-      <div className="grid">
+      <div className="grid" {...panels.props}>
         <header className="page-head">
           <div className="breadcrumb">{t(algo.chapter)} <span>/</span> {t(algo.title)}</div>
           <div className="title-row">
             <h1>{t(algo.title)}</h1>
+            <Favorite key={slug} slug={slug} />
             <span className="tag">{t(algo.complexity.time)}</span>
             <span className="tag">{t("空间 ")}{t(algo.complexity.space)}</span>
             {algo.complexity.extra && <span className="tag">{t(algo.complexity.extra)}</span>}
             <span className="tag soft">{t(algo.difficulty)}</span>
             {comparison && <button type="button" className="mini" onClick={() => navigate(comparisonReplayPath(comparison))}>{t("返回对比")}</button>}
+            <div className="layout-tools">{panels.toggles}<ShortcutHelp /></div>
           </div>
           <p className="summary">{t(algo.summary)}</p>
           {family && family.items.length > 1 && <div className="operation-switch" role="group" aria-label={t("切换操作")}>
@@ -71,6 +75,7 @@ export function AlgorithmPage({ slug, comparison, stageRef, onFullscreen, fullsc
         </header>
 
         <aside className="col col-left">
+          {panels.handle('left')}
           <Catalog currentSlug={slug} onNavigate={onNavigate} />
         </aside>
 
@@ -81,6 +86,7 @@ export function AlgorithmPage({ slug, comparison, stageRef, onFullscreen, fullsc
         </main>
 
         <aside className="col col-right">
+          {panels.handle('right')}
           <CodePane algo={algo} />
           <PlayerVariables />
         </aside>

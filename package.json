@@ -6,7 +6,7 @@
   "description": "面向数据结构课程学习者的开源算法可视化网站",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/build-search-pages.mjs",
     "preview": "vite preview",
     "validate": "node scripts/validate-traces.mjs",
     "test:examples": "node scripts/runnable-examples.mjs",

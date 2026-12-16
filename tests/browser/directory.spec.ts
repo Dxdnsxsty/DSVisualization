@@ -39,6 +39,9 @@ test('分类、收藏、操作、最近访问与教材视图', async ({ page }) 
   await page.locator('.operation-switch').getByText('二叉排序树 · 查找').click();
   await expect(page).toHaveURL(/algo\/tree\/bst-search/);
   await page.locator('.topnav').getByText('算法地图').click();
+  await expect(page).toHaveURL(/map\?view=trees/);
+  await page.getByRole('button', { name: '全部分类' }).click();
+  await expect(page.locator('.topic-card')).toHaveCount(8);
   await page.reload();
   await expect(page.locator('.shortcuts').filter({ hasText: '我的收藏' })).toContainText('二叉排序树 · 查找');
   await expect(page.locator('.shortcuts').filter({ hasText: '最近访问' })).toContainText('二叉排序树 · 插入');

@@ -2,6 +2,7 @@ import { useTranslate } from '../i18n';
 import { forwardRef, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { EdgeState, ListLink, NodeState, Scene, SceneEdge } from '../engine/types';
 import { layoutGraph, layoutTree, type LayoutPoint } from '../engine/layout';
+import { CanvasExport } from './CanvasExport';
 import { GraphDetails } from './GraphDetails';
 import { useCanvasView } from './useCanvasView';
 import { useStageMotion } from './useStageMotion';
@@ -42,6 +43,7 @@ const NODE_R = 21;
 
 interface Props {
   scene: Scene;
+  sortable?: boolean;
   speed?: number;
   step?: number;
   fullscreenControls?: ReactNode;
@@ -50,8 +52,9 @@ interface Props {
 }
 
 /** SVG 舞台：图元 id 稳定 + CSS transform 过渡 = 简化版 FLIP，交换/插入自带位移动画。 */
-export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, step, speed = 1, fullscreenControls, onFullscreen, fullscreenError }, ref) {
+export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, sortable, step, speed = 1, fullscreenControls, onFullscreen, fullscreenError }, ref) {
   const t = useTranslate();
+  const [bars, setBars] = useState(false);
   const isTreeGraph = scene.kind === 'tree' || scene.kind === 'graph';
   const contentRef = useRef<HTMLDivElement>(null);
   const [hintRight, setHintRight] = useState(false);
@@ -120,10 +123,11 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, s
         <div className="stage-head-actions">
           <span className="muted">{t(scene.note ?? '')}</span>
           {onFullscreen && <div className="canvas-tools" title={t("Shift + 滚轮缩放，拖动查看，双击复位")}>
-            <button aria-label={t("缩小画布")} disabled={zoom <= 1} onClick={() => change(-.25)}>−</button>
+            <button aria-label={t("缩小画布")} disabled={zoom <= .5} onClick={() => change(-.25)}>−</button>
             <button aria-label={t("重置画布")} onClick={reset}>{zoom * 100}%</button>
             <button aria-label={t("放大画布")} disabled={zoom >= 3} onClick={() => change(.25)}>+</button>
           </div>}
+          {onFullscreen && <CanvasExport canvas={canvasRef} />}
           {onFullscreen && <button className="fullscreen-button" onClick={onFullscreen}
             title={t(fullscreen ? '退出全屏 (F / Esc)' : '进入全屏 (F)')}
             aria-label={t(fullscreen ? '退出全屏' : '进入全屏')} aria-pressed={fullscreen}>
@@ -133,12 +137,16 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, s
           </button>}
         </div>
       </div>
+      {onFullscreen && sortable && !fullscreen && <div className="diagram-actions">
+        <div className="view-switch">{['方块', '柱状图'].map((name, i) =>
+          <button key={name} className="mini" aria-pressed={bars === !!i} onClick={() => setBars(!!i)}>{t(name)}</button>)}</div>
+      </div>}
       {fullscreenError && <p className="error" role="alert">{t(fullscreenError)}</p>}
-      <div className="stage-viewport" ref={viewportRef} {...handlers} data-zoomed={zoom > 1}
+      <div className="stage-viewport" ref={viewportRef} {...handlers} data-zoomed={zoom > 1} data-small={zoom < 1}
         style={{ '--canvas-zoom': zoom } as React.CSSProperties}>
         <div className="stage-content" ref={contentRef}>
         <div className="stage-canvas" ref={canvasRef} onScroll={syncHint}>
-          {scene.huffman ? <div className="graph-details-stage">
+          {sortable && bars ? <Bars scene={scene} /> : scene.huffman ? <div className="graph-details-stage">
             <div className="graph-details-graph"><TreeGraphSvg scene={pathScene} compact onSelectVertex={setSelectedVertex}
               vertexLabels={new Map(scene.huffman.rows.map(({ id, symbol }) => [id, symbol]))} /></div>
             <div className="graph-details">
@@ -317,8 +325,8 @@ function SubtreeOutlines({ edges, points, focus }: {
 }
 
 /** 树 / 图：圆形结点 + 带状态的边，坐标由 layout 统一给出。 */
-export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLabels, label = '当前步骤的树 / 图状态' }: {
-  scene: Scene; compact?: boolean; onSelectVertex?: (id: string) => void; vertexLabels?: Map<string, string>; label?: string;
+export function TreeGraphSvg({ scene, compact = false, onSelectVertex, selectionLabel, vertexLabels, label = '当前步骤的树 / 图状态' }: {
+  scene: Scene; compact?: boolean; onSelectVertex?: (id: string) => void; selectionLabel?: string; vertexLabels?: Map<string, string>; label?: string;
 }) {
   const t = useTranslate();
   const markerId = useId();
@@ -426,7 +434,7 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLab
         const c = scene.graphTrace && n.state === 'visited' ? COLOR.found : COLOR[n.state ?? 'default'];
         return (
           <g key={n.id} role={select ? 'button' : undefined} tabIndex={select ? 0 : undefined}
-            aria-label={t(select ? `查看 ${vertexLabels?.get(n.id) ?? n.value} 的路径` : undefined)}
+            aria-label={selectionLabel ? t(selectionLabel) + ' ' + n.value : t(select ? `查看 ${vertexLabels?.get(n.id) ?? n.value} 的路径` : undefined)}
             onClick={select ? () => select(n.id) : undefined}
             onKeyDown={select ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(n.id); } } : undefined}
             style={{ cursor: select ? 'pointer' : undefined, transform: `translate(${p.x}px, ${p.y}px)`, transition: 'transform 340ms cubic-bezier(0.22, 0.8, 0.2, 1)' }}>
@@ -688,6 +696,36 @@ function listPointerColor(label: string) {
 }
 
 /** 数组 / 链表：按固定步长排列；cols > 1 时折成二维网格（矩阵、哈希表）。 */
+function Bars({ scene }: { scene: Scene }) {
+  const t = useTranslate();
+  const values = scene.nodes.map(n => Number(n.value));
+  const low = Math.min(0, ...values);
+  const high = Math.max(0, ...values);
+  const scale = 154 / (high - low || 1);
+  const baseline = 50 + high * scale;
+  const pitch = 64;
+  const width = Math.max(560, values.length * pitch + 24);
+  return <svg className="bar-view" viewBox={`0 0 ${width} 252`} width="100%" role="img" aria-label={t('柱状图')}>
+    <line x1="10" x2={width - 10} y1={baseline} y2={baseline} stroke="#8996ac" />
+    {scene.nodes.map((n, i) => {
+      const value = values[i];
+      const x = (width - pitch * values.length) / 2 + pitch * (i + .5);
+      const y = baseline - value * scale;
+      const color = COLOR[n.state ?? 'default'];
+      const pointers = scene.pointers?.filter(p => p.index === i).map(p => t(p.label));
+      return <g key={n.id} transform={`translate(${x} 0)`} textAnchor="middle" fontSize="13" fill="#2c3e50">
+        <text y="19" fill="#534ab7">{pointers?.join(' ')}</text>
+        <g data-cell={n.id} data-x={x}>
+          <rect x="-22" width="44" rx="3" y={Math.min(y, baseline)} height={Math.max(2, Math.abs(value * scale))}
+            fill={color.fill} stroke={color.stroke} strokeWidth="2"/>
+          <text y={y + (value < 0 ? 17 : -8)} fontWeight="600">{n.value}</text>
+        </g>
+        <text y="243" fill="#5f7080">{i}</text>
+      </g>;
+    })}
+  </svg>;
+}
+
 function LinearSvg({ scene }: { scene: Scene }) {
   const t = useTranslate();
   const arrowId = useId();

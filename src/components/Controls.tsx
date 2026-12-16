@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { usePlayer } from '../engine/player';
 import { CustomGraphDialog, CustomTreeDialog } from './StructureDialogs';
+import { ArrayEditor } from './ArrayEditor';
 import { ShareReplay } from './ShareReplay';
 import type { AlgorithmMeta } from '../engine/types';
 import { arrayPositionLabel, decodeArrayPositionInput, decodeMatchInput, DEFAULT_INPUT, encodeArrayPositionInput, GRAPH_SIZE_INPUT, parseInputText, parseMatchInput, randomInput, validateInput } from '../engine/input';
@@ -16,6 +17,12 @@ export function Controls({ fullscreen = false }: { fullscreen?: boolean }) {
     ({ trace, step, playing, speed, setStep, prev, next, toggle, setSpeed })));
   const cur = p.trace[p.step];
   const total = p.trace.length;
+  const loop = usePlayer(state => state.loop);
+  const events = useMemo(() => p.trace.flatMap((frame, i) => {
+    const swaps = frame.metrics?.swaps ?? 0;
+    const changed = swaps > (p.trace[i - 1]?.metrics?.swaps ?? 0);
+    return changed || /^(rotate|relax|found|visit|merge)/i.test(frame.anchor) ? [i] : [];
+  }), [p.trace]);
   const slug = usePlayer((state) => state.slug);
   const showPractice = !fullscreen && supportsCustomPractice(slug);
   const canPractice = useMemo(() => showPractice && hasCustomPracticeQuestion(slug, p.trace), [showPractice, slug, p.trace]);
@@ -51,15 +58,25 @@ export function Controls({ fullscreen = false }: { fullscreen?: boolean }) {
         <button className="primary" onClick={p.toggle} title={t("播放 / 暂停 (空格)")}>{t(p.playing ? '暂停' : '播放')}</button>
         <button onClick={p.next} title={t("下一步 (→)")}>▶</button>
         <button onClick={() => p.setStep(total - 1)} title={t("跳到结尾 (End)")}>▶|</button>
+        <div className="timeline">
         <input
           className="progress"
           type="range"
           min={0}
           max={Math.max(0, total - 1)}
           value={p.step}
-          onChange={(e) => p.setStep(Number(e.target.value))}
+          onPointerDown={() => usePlayer.getState().setPlaying(false)}
+          onChange={(e) => seek(Number(e.target.value))}
           aria-label={t("播放进度")}
         />
+        {events.length > 0 && <div className="event-marks">
+          {events.map(i => <button key={i} type="button" title={t(p.trace[i].phase) + ' · ' + (i + 1)}
+            aria-label={t("关键步骤") + ' ' + (i + 1) + ' ' + t(p.trace[i].phase)}
+            style={{ left: (100 * i / Math.max(1, total - 1)) + '%' }} onClick={() => seek(i)} />)}
+        </div>}
+        </div>
+        <button className="loop-toggle" aria-pressed={loop} title={t("循环播放")} aria-label={t("循环播放")}
+          onClick={() => usePlayer.getState().setLoop(!loop)}>↻</button>
         <select value={p.speed} onChange={(e) => p.setSpeed(Number(e.target.value))} aria-label={t("播放速度")}>
           <option value={0.5}>0.5×</option>
           <option value={1}>1×</option>
@@ -209,6 +226,7 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
             <input id="dsv-parameter" inputMode={searchTarget ? undefined : 'numeric'} value={draft[1]} onChange={(e) => setDraft([draft[0], e.target.value])}
               aria-describedby="dsv-parameter-hint" />
           </div>}
+          {algo.slug.startsWith('sort/') && <ArrayEditor initial={draft[0]} spec={spec} apply={applyInput} />}
           <button className="primary" type="submit">{t("生成动画")}</button>
           <button type="button" onClick={random}>{t("随机")}</button>
           <button type="button" onClick={() => {

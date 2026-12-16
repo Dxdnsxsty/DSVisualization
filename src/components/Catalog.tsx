@@ -37,7 +37,7 @@ export function Catalog({ currentSlug, onNavigate }: { currentSlug: string; onNa
   }
   useLayoutEffect(() => {
     setQuery('');
-    setExpanded(currentPath(currentSlug));
+    setExpanded(prev => ({ ...prev, ...currentPath(currentSlug) }));
   }, [currentSlug]);
 
   useLayoutEffect(() => {

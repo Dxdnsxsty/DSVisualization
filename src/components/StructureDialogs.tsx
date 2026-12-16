@@ -6,9 +6,11 @@ import { decodeCustomGraph, formatTreeInput, levelTree, parseCustomGraph, parseT
 import type { AlgorithmMeta, Scene, SceneEdge } from '../engine/types';
 import { TreeGraphSvg } from './Stage';
 
-function StructureDialog({ title, scene, error, children, onApply, onClose }: {
+function StructureDialog({ title, scene, error, children, onApply, onClose, selectNode, selectHint }: {
   title: string;
   scene?: Scene;
+  selectNode?: (id: string) => void;
+  selectHint?: string;
   error: string | null;
   children: ReactNode;
   onApply: () => void;
@@ -34,8 +36,10 @@ function StructureDialog({ title, scene, error, children, onApply, onClose }: {
           <div className="graph-editor-fields">{children}</div>
           <section className={scene?.kind === 'tree' ? 'graph-preview tree-preview' : 'graph-preview'} aria-label={t("实时预览")}>
             <span>{t("实时预览")}</span>
+            {selectHint && scene && <small className="muted">{t(selectHint)}</small>}
             <div className="graph-preview-canvas">
-              {scene ? <TreeGraphSvg scene={scene} compact label={title + '预览'} /> :
+              {scene ? <TreeGraphSvg scene={scene} compact label={title + '预览'} onSelectVertex={selectNode}
+                selectionLabel={selectNode ? scene.kind === 'tree' ? '定位输入值' : '设为源点' : undefined} /> :
                 <p className="error" role="status">{t(error)}</p>}
             </div>
           </section>
@@ -85,6 +89,7 @@ export function CustomGraphDialog({ algo, input, regenerate, onClose }: {
 
   return (
     <StructureDialog title="自定义图" scene={scene} error={error} onClose={onClose}
+      selectNode={hasSource ? setStart : undefined} selectHint={hasSource ? '点击顶点设置起点' : undefined}
       onApply={() => { if (parsed) regenerate(parsed); }}>
       <div className="graph-field-label">
         <label htmlFor="dsv-vertices">{t("顶点")}</label>
@@ -111,6 +116,15 @@ export function CustomTreeDialog({ input, regenerate, onClose }: {
 }) {
   const t = useTranslate();
   const [draft, setDraft] = useState(() => formatTreeInput(input));
+  const field = useRef<HTMLTextAreaElement>(null);
+  function selectNode(id: string) {
+    // Node ids follow the real (non-null) level-order entries, including duplicate values.
+    const tokens = Array.from(draft.matchAll(/[^\s,，、]+/g)).filter(m => m[0].toLowerCase() !== 'null');
+    const match = tokens[Number(id.slice(1))];
+    if (match?.index === undefined) return;
+    field.current?.focus();
+    field.current?.setSelectionRange(match.index, match.index + match[0].length);
+  }
   const parsed = parseTreeInput(draft);
   const error = parsed.some(Number.isNaN) ? TREE_INPUT_FORMAT_ERROR : validateInput(TREE_LEVEL_INPUT, parsed);
   let scene: Scene | undefined;
@@ -126,10 +140,10 @@ export function CustomTreeDialog({ input, regenerate, onClose }: {
   }
 
   return (
-    <StructureDialog title="自定义二叉树" scene={scene} error={error} onClose={onClose}
+    <StructureDialog title="自定义二叉树" selectNode={selectNode} selectHint="点击结点选中对应的输入值" scene={scene} error={error} onClose={onClose}
       onApply={() => regenerate(parsed)}>
       <label htmlFor="dsv-tree-level">{t("层序输入")}</label>
-      <textarea id="dsv-tree-level" rows={4} autoFocus spellCheck={false} value={draft}
+      <textarea ref={field} id="dsv-tree-level" rows={4} autoFocus spellCheck={false} value={draft}
         aria-describedby="dsv-tree-hint" onChange={(event) => setDraft(event.target.value)} />
       <small id="dsv-tree-hint">{t("最多 15 个结点。输入整数或单个英文字母，用 ")}<code>null</code>{t(" 表示空孩子。例如 ")}<code>A, null, B</code>{t(" 中，B 是 A 的右孩子。")}</small>
     </StructureDialog>

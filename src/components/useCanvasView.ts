@@ -7,7 +7,7 @@ export function useCanvasView(enabled: boolean, fullscreen: boolean) {
   const drag = useRef<{ id: number; x: number; y: number }>();
   const offset = useRef({ x: 0, y: 0 });
   const change = useCallback((delta: number) => {
-    setZoom(z => Math.min(3, Math.max(1, z + delta)));
+    setZoom(z => Math.min(3, Math.max(.5, z + delta)));
   }, []);
   const reset = useCallback(() => {
     setZoom(1);
@@ -36,7 +36,7 @@ export function useCanvasView(enabled: boolean, fullscreen: boolean) {
       return;
     }
     const clamp = (n: number, size: number) => {
-      const limit = size * (zoom - 1) / 2;
+      const limit = size * Math.max(0, zoom - 1) / 2;
       return Math.max(-limit, Math.min(limit, n));
     };
     const x = clamp(offset.current.x + dx, view.clientWidth);
@@ -50,7 +50,7 @@ export function useCanvasView(enabled: boolean, fullscreen: boolean) {
     const ratio = zoom / lastZoom.current;
     lastZoom.current = zoom;
     if (fullscreen) pan(0, 0);
-    else if (zoom === 1) canvas.scrollTo(0, 0);
+    else if (zoom <= 1) canvas.scrollTo(0, 0);
     else canvas.scrollBy((canvas.scrollLeft + canvas.clientWidth / 2) * (ratio - 1),
       (canvas.scrollTop + canvas.clientHeight / 2) * (ratio - 1));
   }, [fullscreen, zoom, pan]);
@@ -58,7 +58,7 @@ export function useCanvasView(enabled: boolean, fullscreen: boolean) {
   const handlers = enabled ? {
     onDoubleClick(e: React.MouseEvent) { if (!interactive(e.target)) reset(); },
     onPointerDown(e: PointerEvent<HTMLDivElement>) {
-      if (!e.isPrimary || e.button !== 0 || interactive(e.target) || (fullscreen && zoom === 1)) return;
+      if (!e.isPrimary || e.button !== 0 || interactive(e.target) || (fullscreen && zoom <= 1)) return;
       if (!fullscreen && (e.pointerType === 'touch' || !canvasRef.current?.contains(e.target as Node))) return;
       const canvas = canvasRef.current!;
       if (!fullscreen && canvas.scrollWidth <= canvas.clientWidth && canvas.scrollHeight <= canvas.clientHeight) return;

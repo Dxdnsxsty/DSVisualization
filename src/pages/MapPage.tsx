@@ -1,12 +1,17 @@
 import { useTranslate } from '../i18n';
-import { useMemo, useState, useSyncExternalStore } from 'react';
-import { getAlgorithm } from '../algorithms/registry';
+import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { algorithms, getAlgorithm } from '../algorithms/registry';
 import { directory, filters, readList, saveList, topics } from '../engine/directory';
 import { validateLessonProgress } from '../engine/learning-progress';
 import { readStudyData, subscribeStudy } from '../engine/study-storage';
 import { algorithmReplayPath, navigate } from '../engine/router';
 import { StudyBackup } from '../components/StudyBackup';
 import { TopicArt } from '../components/TopicArt';
+
+const mapMemory = { view: '', query: '', y: 0 };
+export function returnToMap() {
+  navigate(mapMemory.view ? 'map?view=' + encodeURIComponent(mapMemory.view) : 'map');
+}
 
 const lessonSnapshot = () => JSON.stringify(readStudyData().lastLesson);
 const modes = [['', '全部分类'], ['all', '全部展开'], ['chapters', '教材章节']] as const;
@@ -15,7 +20,19 @@ export function MapPage({ view = '' }: { view?: string }) {
   const t = useTranslate();
   const savedLesson = useSyncExternalStore(subscribeStudy, lessonSnapshot);
   const lesson = useMemo(() => validateLessonProgress(JSON.parse(savedLesson)), [savedLesson]);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => view === mapMemory.view ? mapMemory.query : '');
+  useLayoutEffect(() => {
+    if (view !== mapMemory.view) {
+      mapMemory.view = view;
+      mapMemory.y = 0;
+      setQuery('');
+    }
+    window.scrollTo(0, mapMemory.y);
+    const save = () => { mapMemory.y = window.scrollY; };
+    window.addEventListener('scroll', save);
+    return () => window.removeEventListener('scroll', save);
+  }, [view]);
+  useLayoutEffect(() => { mapMemory.query = query; }, [query]);
   const [manage, setManage] = useState(false);
   const [favorites, setFavorites] = useState(() => readList('favorites'));
   const [recent] = useState(() => readList('recent'));
@@ -127,6 +144,11 @@ export function MapPage({ view = '' }: { view?: string }) {
           <div id="backup-actions" hidden={!manage}><StudyBackup /></div>
         </section>
       )}
+      {overview && document.getElementById('root')?.hasAttribute('data-site') &&
+        <details className="site-index">
+          <summary>{t('算法索引')}</summary>
+          <div>{algorithms.map(a => <a key={a.slug} href={document.getElementById('root')!.dataset.site + 'algo/' + a.slug + '/'}>{t(a.title)}</a>)}</div>
+        </details>}
     </main>
   );
 }
