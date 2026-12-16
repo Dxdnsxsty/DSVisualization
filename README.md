@@ -1,20 +1,23 @@
-# 数据结构可视化
+# DS·Visual · 数据结构与算法可视化
 
-**在线体验** · [打开 DS·Visual 数据结构可视化网站](https://dxdnsxsty.github.io/DSVisualization/)
+**[打开算法地图](https://dxdnsxsty.github.io/DSVisualization/)** · [冒泡排序](https://dxdnsxsty.github.io/DSVisualization/algo/sort/bubble-sort/) · [Dijkstra 最短路径](https://dxdnsxsty.github.io/DSVisualization/algo/graph/dijkstra/) · [KMP 字符串匹配](https://dxdnsxsty.github.io/DSVisualization/algo/string/kmp/)
 
-面向《数据结构》课程学习者的**开源、纯静态**算法可视化网站。分步播放算法执行过程，代码行、数据状态、变量与文字讲解由同一个步骤对象同步驱动。
+DS·Visual 是一个开源的交互式算法可视化工具。自定义输入，逐步播放或回退动画，同步查看图形、变量和 C++ / Python 代码。整个网站在浏览器中运行，无需登录或后端服务。
 
-算法地图默认按 **8 个分类** 浏览，共 **53 个演示**。可选择「全部展开」，或按《数据结构教程》（李春葆等，第 5 版）的 9 个教材章节浏览。
-同一结构的操作可在演示页顶部切换。点击地图中的星标收藏演示，最近访问保留 5 项。收藏和访问记录仅保存在当前浏览器，不包含在学习记录备份中。
+## 从一个演示开始
 
-无登录、无后端、无数据库、无外部 API，可直接用 GitHub Pages 托管。
+- **看一次交换**。打开冒泡排序，切换到柱状图，点击进度条下方的橙色标记，查看交换前后的数组和代码高亮。
+- **比较不同算法**。进入「算法对比」，让不同排序算法处理同一组数据，对照比较次数、交换次数和写入次数。
+- **保存当前画面**。暂停到目标步骤，从动画舞台的导出菜单选择 SVG 或 PNG。
+
+算法地图按 **8 个分类**组织 **53 个演示**，也可全部展开或按《数据结构教程》（李春葆等，第 5 版）的 9 个章节浏览。输入 `BFS`、`KMP` 或章节名即可筛选。点击星标收藏演示，最近访问保留 5 项。两者仅保存在当前浏览器中，不包含在学习记录备份里。
 
 ## 本地运行
 
-需要 Node.js 20+，已在 Node.js 24.21.0 / npm 11.19.0 下通过校验与构建。使用 nvm 时，先启用已安装的 Node 版本，并确认 `node --version` 和 `npm --version` 可用。
+需要 Node.js 20+ 和 npm。在仓库根目录运行以下命令。
 
 ```bash
-npm install
+npm ci
 npm run dev        # 打开 http://127.0.0.1:8888
 ```
 
@@ -22,14 +25,12 @@ npm run dev        # 打开 http://127.0.0.1:8888
 
 ```bash
 npm run validate     # Trace 格式、算法结果与排序操作统计校验
-npm run build        # 类型检查 + 构建到 dist/
+npm run build        # 类型检查、构建应用、生成算法静态页和站点地图
 npm run preview      # 本地预览构建产物
 npm run standalone   # 构建并生成 dist/standalone.html 单文件版
 ```
 
-打开后默认进入「算法地图」，选定算法即可进入工作台。桌面左侧固定为课程目录，中间从上到下是自定义输入、动画和播放控制，右侧是代码与变量。点「播放」或「下一步」即可看到动画、代码高亮、变量面板同步变化。
-
-**发给同学最省事的方式**：执行 `npm run standalone`，把生成的 `dist/standalone.html` 直接发出去。它把 JS/CSS 全部内联，双击即可打开，不需要 Node、不需要服务器、不需要联网，课程群里传一个文件就能打开全部演示。
+**离线使用**　运行 `npm run standalone`，将 `dist/standalone.html` 复制到其他设备，双击即可打开全部演示。脚本和样式已内联，无需联网或安装 Node.js。
 
 ## 端口说明（Windows 报 EACCES 时看这里）
 
@@ -47,9 +48,30 @@ netstat -ano | findstr ":8888"
 1. 把仓库推到 GitHub，分支名为 `main`。
 2. 在仓库 Settings → Pages → Build and deployment 中选择 **GitHub Actions**。
 3. `.github/workflows/deploy.yml` 会在提交到 `main` 及向 `main` 提 PR 时执行算法校验、可运行示例、构建、单文件导出与浏览器回归；PR 只做校验，`main` 校验通过后才部署。检查失败会保留报告，无需任何密钥。
-4. 若仓库名不是根域名，也不用改配置：`vite.config.ts` 使用相对 `base`，路由是 hash 形式，项目页路径可直接工作。
 
-本地验证静态托管效果：`npm run build` 后用任意静态服务器打开 `dist/index.html` 即可。
+### 静态算法页与站点地图
+
+运行 `npm run build` 时，Vite 先构建应用，随后 [build-search-pages.mjs](./scripts/build-search-pages.mjs) 读取[算法注册表](./src/algorithms/registry.ts)，生成以下文件。
+
+| 构建产物 | 内容 |
+| --- | --- |
+| `dist/index.html` | 首页和指向所有算法的链接 |
+| `dist/algo/<分类>/<算法>/index.html` | 每个算法的独立页面，包含标题、摘要、复杂度、讲解和规范网址（canonical） |
+| `dist/sitemap.xml` | [线上站点地图](https://dxdnsxsty.github.io/DSVisualization/sitemap.xml)，当前包含首页和 53 个算法页，共 54 个网址 |
+
+分享单个算法时，可以直接使用 [KMP 的独立网址](https://dxdnsxsty.github.io/DSVisualization/algo/string/kmp/)。页面的 HTML 中已有算法内容，浏览器加载 JavaScript 后即可操作动画。新增算法并完成注册后，重新构建即可更新站点地图，无需手动编辑 `dist/`。
+
+### 部署到自己的域名或 Fork
+
+构建脚本默认使用 `https://dxdnsxsty.github.io/DSVisualization/`。如果发布到其他地址，请在构建环境中设置 `SITE_URL`，填写包含项目路径的完整公开网址。使用 GitHub Actions 时，可在 [deploy.yml](./.github/workflows/deploy.yml) 的构建任务中设置 `env.SITE_URL`。本地可用 PowerShell 预览。
+
+```powershell
+$env:SITE_URL = "https://your-name.github.io/your-repo/"
+npm run build
+npm run preview
+```
+
+发布前，请在自己的副本中移除或替换 [index.html](./index.html) 里的 `google-site-verification` 标签。发布后可在 Google Search Console 验证自己的站点并提交 `sitemap.xml`。站点地图帮助搜索引擎发现页面，实际收录情况可在「网页」报告中查看。
 
 ## 功能范围
 
@@ -145,7 +167,6 @@ netstat -ano | findstr ":8888"
 | 在线代码编辑器 / 断点调试 | 不提供任意代码编译；`#/lab` 改为纯静态练习中心，避免后端与 WASM 运行时依赖 |
 | 广义表、外排序、文件结构 | 教材对应章节以文字与存储结构为主，动画收益低，不纳入范围 |
 | 账号、VIP、云端进度 | 不做；进度只存浏览器本地 |
-| SSR / SEO | 现为 SPA，不产出静态 HTML；若需要收录，后续迁 Next.js 或引入 SSG |
 | 完整语法高亮 | `engine/highlight.ts` 为轻量着色器，保留 `tokenize(line, lang)` 接口，可换 Shiki |
 
 ## 校验覆盖
@@ -262,7 +283,7 @@ src/algorithms/    按教材章节组织：array / list / stack / queue / string
 src/components/    舞台、控制条、代码窗口、目录、讲解、占位组件
 src/pages/         算法详情、排序对比与练习中心
 src/App.tsx        导航、路由、播放调度、快捷键、响应式标签
-scripts/           Trace 校验、算法结果断言、排序统计回归与单文件构建
+scripts/           Trace 校验、算法结果断言、排序统计回归、静态页与站点地图生成、单文件构建
 .github/workflows/ GitHub Pages 自动部署
 ```
 
