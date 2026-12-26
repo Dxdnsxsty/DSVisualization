@@ -400,7 +400,7 @@ select:hover { border-color: #d8dbe3; }
   overflow-x: auto;
   padding: 8px 6px;
 }
-.stage-canvas svg { display: block; min-width: 560px; }
+.stage-canvas svg { display: block; min-width: var(--fit-width, 560px); }
 .stage-canvas :is(.stack-svg, .ring-queue-svg) { min-width: 0; }
 .stage-canvas .matrix-svg { min-width: 0; max-width: 100%; height: auto; margin-inline: auto; }
 .bracket-stage { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; }
@@ -1280,4 +1280,23 @@ select:hover { border-color: #d8dbe3; }
 [data-theme=dark] .stage .legend { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) {
   .tool-icon, .editor-cells button { transition: none; }
+}
+
+.graph-editor-fields .edit-row { margin-top: 0; }
+.graph-editor-fields .edit-row button[aria-pressed=true] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+.editor-cells.chain { gap: 23px; }
+.chain button { position: relative; }
+.chain button:not(:last-child)::after { content: '→'; position: absolute; right: -20px; top: 28%; color: var(--muted); }
+.live-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 12px; background: var(--code-bg); border-radius: 10px; }
+.live-line.stack { flex-direction: column-reverse; }
+.live-line span { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 52px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-variant-numeric: tabular-nums; }
+.live-line.stack span { width: 150px; }
+.live-line span:last-child, .live-line.queue span:first-child { border-color: var(--accent); background: var(--accent-soft); }
+.live-line small { color: var(--accent); }
+.live-line small:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .var-item.changed { animation: value-flash 520ms ease-out; }
+  .live-line span { animation: enter-cell 210ms ease-out; }
+  @keyframes value-flash { from { box-shadow: inset 0 0 0 2px var(--accent); } }
+  @keyframes enter-cell { from { transform: translateY(-7px); opacity: .25; } }
 }

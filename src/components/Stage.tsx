@@ -325,7 +325,8 @@ function SubtreeOutlines({ edges, points, focus }: {
 }
 
 /** 树 / 图：圆形结点 + 带状态的边，坐标由 layout 统一给出。 */
-export function TreeGraphSvg({ scene, compact = false, onSelectVertex, selectionLabel, vertexLabels, label = '当前步骤的树 / 图状态' }: {
+export function TreeGraphSvg({ scene, compact = false, onSelectVertex, onDragVertex, selectionLabel, vertexLabels, label = '当前步骤的树 / 图状态' }: {
+  onDragVertex?: (id: string, point: LayoutPoint) => void;
   scene: Scene; compact?: boolean; onSelectVertex?: (id: string) => void; selectionLabel?: string; vertexLabels?: Map<string, string>; label?: string;
 }) {
   const t = useTranslate();
@@ -338,7 +339,8 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, selection
     : layoutGraph(scene.nodes, { nodeR: NODE_R });
   const points = Object.values(lay.points);
   const padding = NODE_R + (scene.nodes.some(({ label, badge }) => label || badge) ? 24 : 12);
-  const crop = compact && points.length > 0;
+  const drag = useRef<{ id: string; x: number; y: number; moved: boolean }>();
+  const crop = compact && !onDragVertex && points.length > 0;
   const left = crop ? Math.min(...points.map(({ x }) => x)) - padding : 0;
   const top = crop ? Math.min(...points.map(({ y }) => y)) - padding : 0;
   const width = crop ? Math.max(...points.map(({ x }) => x)) + padding - left : lay.width;
@@ -346,6 +348,7 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, selection
 
   return (
     <svg
+      style={compact ? undefined : { '--fit-width': Math.min(width, Math.max(260, width * .72)) + 'px' } as React.CSSProperties}
       viewBox={`${left} ${top} ${width} ${height}`}
       width={compact ? width : '100%'}
       role="img"
@@ -389,13 +392,15 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, selection
         // 两条反向边有各自的箭头和权值，沿各自方向的法线错开。
         const paired = length > 0 && e.directed && edges.some((other) =>
           other.directed && other.from === e.to && other.to === e.from);
-        const offsetX = paired ? -(b.y - a.y) * 14 / length : 0;
-        const offsetY = paired ? (b.x - a.x) * 14 / length : 0;
+        const offsetX = paired && length ? -(b.y - a.y) * 14 / length : 0;
+        const offsetY = paired && length ? (b.x - a.x) * 14 / length : 0;
         const mx = (a.x + b.x) / 2 + offsetX;
         const my = (a.y + b.y) / 2 + offsetY;
         return (
           <g key={`${e.from}>${e.to}-${i}`}>
             <line
+              data-edge={isTree ? "tree" : st === "active" || st === "tree" ? "lit" : "idle"}
+              pathLength={!isTree && !dashed ? 1 : undefined}
               x1={a.x + offsetX + (e.bidirectional ? (b.x - a.x) * inset : 0)}
               y1={a.y + offsetY + (e.bidirectional ? (b.y - a.y) * inset : 0)}
               x2={b.x + offsetX - (b.x - a.x) * inset}
@@ -435,9 +440,26 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, selection
         return (
           <g key={n.id} role={select ? 'button' : undefined} tabIndex={select ? 0 : undefined}
             aria-label={selectionLabel ? t(selectionLabel) + ' ' + n.value : t(select ? `查看 ${vertexLabels?.get(n.id) ?? n.value} 的路径` : undefined)}
-            onClick={select ? () => select(n.id) : undefined}
+            onPointerDown={onDragVertex ? event => {
+              if (!event.isPrimary || event.button !== 0) return;
+              drag.current = { id: n.id, x: event.clientX, y: event.clientY, moved: false };
+              event.currentTarget.setPointerCapture(event.pointerId);
+            } : undefined}
+            onPointerMove={onDragVertex ? event => {
+              const d = drag.current;
+              const matrix = event.currentTarget.ownerSVGElement?.getScreenCTM();
+              if (!d || d.id !== n.id || !matrix || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+              if (!d.moved && Math.hypot(event.clientX-d.x, event.clientY-d.y) < 5) return;
+              d.moved = true;
+              const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+              const clamp = (v: number, size: number) => Math.max(40, Math.min(size - 40, v));
+              const next = { x: clamp(point.x, width), y: clamp(point.y, height) };
+              if (points.every(q => q === p || Math.hypot(q.x-next.x, q.y-next.y) > NODE_R * 2 + 4))
+                onDragVertex(n.id, next);
+            } : undefined}
+            onClick={select ? e => { if (!e.detail || !drag.current?.moved) select(n.id); } : undefined}
             onKeyDown={select ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(n.id); } } : undefined}
-            style={{ cursor: select ? 'pointer' : undefined, transform: `translate(${p.x}px, ${p.y}px)`, transition: 'transform 340ms cubic-bezier(0.22, 0.8, 0.2, 1)' }}>
+            style={{ touchAction: onDragVertex ? 'none' : undefined, cursor: onDragVertex ? 'grab' : select ? 'pointer' : undefined, transform: `translate(${p.x}px, ${p.y}px)`, transition: onDragVertex ? 'none' : 'transform 340ms cubic-bezier(0.22, 0.8, 0.2, 1)' }}>
             <circle r={NODE_R} strokeWidth="1.4" style={{ fill: c.fill, stroke: c.stroke, transition: 'fill 200ms ease, stroke 200ms ease' }} />
             <text
               textAnchor="middle"
@@ -705,7 +727,7 @@ function Bars({ scene }: { scene: Scene }) {
   const baseline = 50 + high * scale;
   const pitch = 64;
   const width = Math.max(560, values.length * pitch + 24);
-  return <svg className="bar-view" viewBox={`0 0 ${width} 252`} width="100%" role="img" aria-label={t('柱状图')}>
+  return <svg className="bar-view" style={{ '--fit-width': Math.max(320, values.length * 50) + 'px' } as React.CSSProperties} viewBox={`0 0 ${width} 252`} width="100%" role="img" aria-label={t('柱状图')}>
     <line x1="10" x2={width - 10} y1={baseline} y2={baseline} stroke="#8996ac" />
     {scene.nodes.map((n, i) => {
       const value = values[i];

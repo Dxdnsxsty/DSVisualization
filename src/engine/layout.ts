@@ -20,6 +20,12 @@ export interface LayoutResult {
 const LEAF_GAP = 62;
 const LEVEL_H = 86;
 const PAD = 40;
+export type VertexPositions = Map<string, LayoutPoint>;
+export const customPositions = new WeakMap<number[], VertexPositions>();
+
+export function normalizePosition(p: LayoutPoint, layout: LayoutResult) {
+  return { x: (p.x - PAD) / (layout.width - PAD * 2), y: (p.y - PAD) / (layout.height - PAD * 2) };
+}
 
 interface TreeOpts {
   nodeR: number;

@@ -1,3 +1,4 @@
+import { customPositions } from './layout';
 import { create } from 'zustand';
 import { preference, remember } from './preferences';
 import type { AlgorithmMeta, TraceStep } from './types';
@@ -35,6 +36,17 @@ function sharedInput(algo: AlgorithmMeta) {
   if (!saved) return algo.defaultInput;
   const values = algo.slug === 'tree/bst-search' ? [...saved, bstTarget ?? saved[0]] : saved;
   return validateInput(algo.input ?? DEFAULT_INPUT, values) ? algo.defaultInput : values;
+}
+
+function generate(algo: AlgorithmMeta, input: number[]) {
+  const trace = algo.generate(input);
+  const positions = customPositions.get(input);
+  if (positions) for (const step of trace) {
+    if (step.scene.kind === 'graph') {
+      step.scene.nodes = step.scene.nodes.map(n => ({ ...n, at: positions.get(String(n.value)) }));
+    }
+  }
+  return trace;
 }
 
 const savedSpeed = Number(preference('speed', '1'));
@@ -90,7 +102,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     set({
       slug,
       input,
-      trace: algo.generate(input),
+      trace: generate(algo, input),
       step: 0,
       playing: false,
       lang,
@@ -101,7 +113,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     const algo = getAlgorithm(get().slug);
     if (!algo) return;
     cacheInput(algo, input);
-    set({ input, trace: algo.generate(input), step: 0, playing: false });
+    set({ input, trace: generate(algo, input), step: 0, playing: false });
   },
 
   setStep: (n) => {

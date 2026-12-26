@@ -206,7 +206,7 @@ export function VarPane({ step, previous }: { step: TraceStep; previous?: TraceS
           {Object.entries(step.vars).map(([k, v]) => {
             const before = previous?.vars[k];
             const changed = previous && before !== v;
-            return <div key={k} className={changed ? 'var-item changed' : 'var-item'}
+            return <div key={JSON.stringify([k,v])} className={changed ? 'var-item changed' : 'var-item'}
               title={changed && before !== undefined ? `${t(String(before))} → ${t(String(v))}` : undefined}>
               <span>{t(k)}</span><code>{t(String(v))}</code>
             </div>;

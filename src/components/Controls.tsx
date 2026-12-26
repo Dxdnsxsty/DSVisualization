@@ -161,6 +161,9 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
     }
   };
 
+  const kind = algo.slug.startsWith('list/') && algo.slug !== 'list/circular-joseph' ? 'list'
+    : algo.slug.endsWith('-stack') ? 'stack' : algo.slug.startsWith('queue/') ? 'queue'
+    : algo.slug.startsWith('sort/') || positionLabel ? 'array' : undefined;
   const apply = () => {
     const { nums, error: parseError } = stringMatch ? parseMatchInput(...draft) : parseInputText(draft[0]);
     if (parseError) { setError(parseError); return; }
@@ -226,7 +229,7 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
             <input id="dsv-parameter" inputMode={searchTarget ? undefined : 'numeric'} value={draft[1]} onChange={(e) => setDraft([draft[0], e.target.value])}
               aria-describedby="dsv-parameter-hint" />
           </div>}
-          {algo.slug.startsWith('sort/') && <ArrayEditor initial={draft[0]} spec={spec} apply={applyInput} />}
+          {kind && <ArrayEditor kind={kind} parameter={draft[1]} initial={draft[0]} spec={spec} apply={applyInput} />}
           <button className="primary" type="submit">{t("生成动画")}</button>
           <button type="button" onClick={random}>{t("随机")}</button>
           <button type="button" onClick={() => {

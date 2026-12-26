@@ -1,5 +1,5 @@
 import { useLocale } from './i18n';
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { navigate, useRoute, type ComparisonReplay } from './engine/router';
 import { usePlayer } from './engine/player';
 import { completedPlayerSlug, visiblePlayerProgress, schedulePlayerAdvance, syncPlayerRoute } from './engine/player-route';
@@ -8,6 +8,12 @@ import { clearScroll } from './engine/scroll';
 import { ThemeControl } from './components/WorkspaceTools';
 import { MapPage, returnToMap } from './pages/MapPage';
 import { markStudyMilestone } from './engine/study-storage';
+
+class PageBoundary extends Component<{ children: ReactNode; fallback: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
 
 const AlgorithmPage = lazy(() => import('./pages/AlgorithmPage').then((module) => ({ default: module.AlgorithmPage })));
 const ComparePage = lazy(() => import('./pages/ComparePage').then((module) => ({ default: module.ComparePage })));
@@ -168,6 +174,13 @@ export default function App() {
       {loadFailed && <p className="locale-notice" role="status">英文资源加载失败，请刷新页面重试。</p>}
 
       <PlayerEffects slug={slug} />
+      <PageBoundary key={route.name} fallback={
+        <main className="page" role="alert">
+          <h2>{t('页面加载失败')}</h2>
+          <p>{t('请重新加载页面。如果仍然失败，请尝试强制刷新。')}</p>
+          <button className="primary" onClick={() => window.location.reload()}>{t('重新加载页面')}</button>
+        </main>
+      }>
       <Suspense fallback={<main className="page" role="status">{t("正在加载页面…")}</main>}>
         {route.name === 'algo' && (
           <>
@@ -192,6 +205,7 @@ export default function App() {
           comparison={route.comparison} graph={route.graph} cache={comparisonCache.current} />}
         {route.name === 'lab' && <PracticeLab key={JSON.stringify(route.exercise ?? null)} exercise={route.exercise} />}
       </Suspense>
+      </PageBoundary>
     </div>
   );
 }

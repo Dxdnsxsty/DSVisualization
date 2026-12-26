@@ -27,6 +27,7 @@ function snapshot(canvas: HTMLElement) {
   for (const svg of canvas.querySelectorAll('svg')) {
     const box = svg.viewBox.baseVal;
     const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.querySelectorAll('animate, [data-ghost]').forEach(el => el.remove());
     clone.removeAttribute('style');
     clone.setAttribute('x', '16');
     clone.setAttribute('y', String(y));
