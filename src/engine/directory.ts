@@ -26,6 +26,8 @@ export const topics: Topic[] = [
     family('二叉树遍历', 'tree/preorder tree/inorder tree/postorder tree/levelorder', 'binary tree traversal'),
     family('二叉搜索树', 'tree/bst-insert tree/bst-search', '二叉排序树 binary search tree'),
     family('AVL 树', 'tree/avl-insert', '平衡二叉树'),
+    family('红黑树', 'tree/rb-insert tree/rb-delete', 'red black tree RBT 红黑树'),
+    family('并查集', 'tree/union-find', 'union find DSU disjoint set'),
     family('哈夫曼树', 'tree/huffman', '霍夫曼树'),
   ] },
   { id: 'graphs', title: '图结构', families: [

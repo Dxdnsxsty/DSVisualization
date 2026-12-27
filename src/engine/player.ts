@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { preference, remember } from './preferences';
 import type { AlgorithmMeta, TraceStep } from './types';
 import { getAlgorithm } from '../algorithms/registry';
-import { DEFAULT_INPUT, validateInput } from './input';
+import { decodeRbDelete, encodeRbDelete, DEFAULT_INPUT, validateInput } from './input';
 import type { AlgorithmReplay } from './router';
 
 function inputGroup(algo: AlgorithmMeta) {
@@ -11,6 +11,8 @@ function inputGroup(algo: AlgorithmMeta) {
   if (algo.customGraph) return 'graph-' + algo.customGraph.replace('-signed', '');
   if (algo.input?.format === 'tree-level' || algo.input?.format === 'string-match') return algo.input.format;
   if (algo.slug.startsWith('tree/bst-') || algo.slug === 'tree/avl-insert') return 'bst';
+  if (algo.slug.startsWith('tree/rb-')) return 'rb';
+  if (algo.slug === 'tree/union-find') return algo.slug;
   if (algo.input?.format === 'search-target') return 'lookup';
   return algo.slug;
 }
@@ -18,14 +20,23 @@ function inputGroup(algo: AlgorithmMeta) {
 // Only carry deliberately applied inputs. Never reinterpret a tree or graph as a flat array.
 const inputs = new Map<string, number[]>();
 let bstTarget: number | undefined;
+let rbTarget: number[] | undefined;
 function cacheInput(algo: AlgorithmMeta, values: number[]) {
   const key = inputGroup(algo);
   if (values === algo.defaultInput) {
     inputs.delete(key);
     if (key === 'bst') bstTarget = undefined;
+    if (key === 'rb') rbTarget = undefined;
     return;
   }
-  if (algo.slug === 'tree/bst-search') {
+  if (algo.slug === 'tree/rb-delete') {
+    const { keys, targets } = decodeRbDelete(values);
+    rbTarget = targets;
+    inputs.set(key, keys);
+  } else if (algo.slug === 'tree/rb-insert') {
+    rbTarget = undefined;
+    inputs.set(key, values);
+  } else if (algo.slug === 'tree/bst-search') {
     bstTarget = values.at(-1);
     inputs.set(key, values.slice(0, -1));
   } else inputs.set(key, values);
@@ -34,7 +45,8 @@ function cacheInput(algo: AlgorithmMeta, values: number[]) {
 function sharedInput(algo: AlgorithmMeta) {
   const saved = inputs.get(inputGroup(algo));
   if (!saved) return algo.defaultInput;
-  const values = algo.slug === 'tree/bst-search' ? [...saved, bstTarget ?? saved[0]] : saved;
+  const values = algo.slug === 'tree/rb-delete' ? encodeRbDelete(saved, rbTarget ?? [saved[0]]) :
+    algo.slug === 'tree/bst-search' ? [...saved, bstTarget ?? saved[0]] : saved;
   return validateInput(algo.input ?? DEFAULT_INPUT, values) ? algo.defaultInput : values;
 }
 

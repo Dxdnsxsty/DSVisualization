@@ -4,7 +4,15 @@ import { edge, makeStep, node, treeScene } from '../../engine/scene';
 type Rec = { id: string; key: number; left: string | null; right: string | null; h: number };
 export const avlInsert: AlgorithmMeta = {
   slug: 'tree/avl-insert', title: '平衡二叉树 · AVL 插入', chapter: '第 7 章 树和二叉树', category: 'ch7', summary: '连续插入关键字；一旦失衡，按 LL / RR / LR / RL 旋转恢复平衡。', complexity: { time: 'O(log n)', space: 'O(log n)', extra: '递归调用栈' }, difficulty: '进阶',
-  inputHint: '输入 3–7 个互不相同的整数。默认序列依次触发 LL、LR、RL、RR；也可用文档中的三数案例单独练习。', defaultInput: [60, 20, 10, 40, 50, 30, 70], input: { min: -999, max: 999, minLen: 3, maxLen: 7, check: (v) => new Set(v).size === v.length ? null : '关键字必须互不相同', random: () => { const n = 3 + Math.floor(Math.random() * 5); const out = new Set<number>(); while (out.size < n) out.add(10 + Math.floor(Math.random() * 90)); return [...out]; } },
+  examples: [
+    { label: '综合案例', input: [60,20,10,40,50,30,70] },
+    { label: 'LL · 右旋', input: [60,20,10] },
+    { label: 'RR · 左旋', input: [10,20,30] },
+    { label: 'LR · 先左后右', input: [30,10,20] },
+    { label: 'RL · 先右后左', input: [10,30,20] },
+    { label: '无需旋转', input: [20,10,30] },
+  ],
+  inputHint: '输入 3–7 个互异整数。h 表示高度，bf = 左子树高度 − 右子树高度。', defaultInput: [60, 20, 10, 40, 50, 30, 70], input: { min: -999, max: 999, minLen: 3, maxLen: 7, check: (v) => new Set(v).size === v.length ? null : '关键字必须互不相同', random: () => { const n = 3 + Math.floor(Math.random() * 5); const out = new Set<number>(); while (out.size < n) out.add(10 + Math.floor(Math.random() * 90)); return [...out]; } },
   code: { cpp: [{ text: 'Node* InsertAVL(Node* t, int x) {', anchor: 'insert' }, { text: '  if (!t) return new Node(x);', anchor: 'insert' }, { text: '  if (x < t->key) t->left = InsertAVL(t->left, x);' }, { text: '  else t->right = InsertAVL(t->right, x);' }, { text: '  UpdateHeight(t);', anchor: 'check' }, { text: '  int bf = Balance(t);' }, { text: '  if (bf > 1 && Balance(t->left) < 0) t->left = RotateLeft(t->left);', anchor: 'rotateLR' }, { text: '  if (bf < -1 && Balance(t->right) > 0) t->right = RotateRight(t->right);', anchor: 'rotateRL' }, { text: '  if (bf > 1) return RotateRight(t);', anchor: 'rotate' }, { text: '  if (bf < -1) return RotateLeft(t);', anchor: 'rotate' }, { text: '  return t;', anchor: 'done' }, { text: '}' }], python: [{ text: 'def insert_avl(t, x):', anchor: 'insert' }, { text: '    if not t: return Node(x)', anchor: 'insert' }, { text: '    if x < t.key: t.left = insert_avl(t.left, x)' }, { text: '    else: t.right = insert_avl(t.right, x)' }, { text: '    update_height(t)', anchor: 'check' }, { text: '    bf = balance(t)' }, { text: '    if bf > 1 and balance(t.left) < 0: t.left = rotate_left(t.left)', anchor: 'rotateLR' }, { text: '    if bf < -1 and balance(t.right) > 0: t.right = rotate_right(t.right)', anchor: 'rotateRL' }, { text: '    if bf > 1: return rotate_right(t)', anchor: 'rotate' }, { text: '    if bf < -1: return rotate_left(t)', anchor: 'rotate' }, { text: '    return t', anchor: 'done' }] },
   runnable: (lang, input, code) => lang === 'python' ? `class Node:
     def __init__(self, key):
@@ -112,27 +120,52 @@ int main() {
     const height = (id: string | null) => id ? map.get(id)!.h : 0;
     const refresh = (id: string) => { const n = map.get(id)!; n.h = 1 + Math.max(height(n.left), height(n.right)); return n; };
     const bf = (id: string) => { const n = map.get(id)!; return height(n.left) - height(n.right); };
-    const snapshot = (anchor: string, phase: string, caption: string) => {
+    const snapshot = (anchor: string, phase: string, caption: string, turn?: 'left' | 'right') => {
       const edges: SceneEdge[] = []; for (const n of map.values()) { if (n.left) edges.push({ ...edge(n.id, n.left, undefined, 'tree'), side: 'left' }); if (n.right) edges.push({ ...edge(n.id, n.right, undefined, 'tree'), side: 'right' }); }
-      out.push(makeStep(step++, anchor, phase, treeScene([...map.values()].map((n) => node(n.id, n.key, n.id === hot ? 'active' : n.id === root ? 'found' : 'default', undefined, `h=${n.h}`)), edges, `根 ${root ? map.get(root)!.key : 'NULL'} · 已插入 ${map.size} 个结点`), { 当前结点: hot ? map.get(hot)!.key : '—', 根: root ? map.get(root)!.key : 'NULL', 平衡因子: hot ? bf(hot) : '—' }, caption));
+      // Derive display heights from the connected tree, even mid-unwind.
+      const heights = new Map<string, number>();
+      const factors = new Map<string, number>();
+      function measure(id: string | null): number {
+        if (!id) return 0;
+        const n = map.get(id)!;
+        const left = measure(n.left), right = measure(n.right);
+        factors.set(id, left - right);
+        const h = 1 + Math.max(left, right);
+        heights.set(id, h);
+        return h;
+      }
+      const treeHeight = measure(root);
+      const nodes = Array.from(map.values(), n => {
+        const factor = factors.get(n.id)!;
+        const state = Math.abs(factor) > 1 ? 'min' : n.id === hot ? 'active' : n.id === root ? 'found' : 'default';
+        return { ...node(n.id, n.key, state, `bf=${factor}`, `h=${heights.get(n.id)}`),
+          treeTurn: n.id === hot ? turn : undefined };
+      });
+      const rootKey = root ? map.get(root)!.key : 'NULL';
+      const scene = treeScene(nodes, edges, `根 ${rootKey} · 已插入 ${map.size} 个结点`);
+      scene.avlStatus = { height: treeHeight, balanced: nodes.every(n => n.state !== 'min') };
+      out.push(makeStep(step++, anchor, phase, scene, {
+        当前结点: hot ? map.get(hot)!.key : '—', 根: rootKey, 平衡因子: hot ? factors.get(hot)! : '—'
+      }, caption));
     };
     const rotateLeft = (x: string) => { const y = map.get(x)!.right!; map.get(x)!.right = map.get(y)!.left; map.get(y)!.left = x; refresh(x); refresh(y); return y; };
     const rotateRight = (y: string) => { const x = map.get(y)!.left!; map.get(y)!.left = map.get(x)!.right; map.get(x)!.right = y; refresh(y); refresh(x); return x; };
-    const insert = (id: string | null, key: number): string => {
-      if (!id) { const n = `a${next++}`; map.set(n, { id: n, key, left: null, right: null, h: 1 }); hot = n; snapshot('insert', '插入叶子', `创建叶子结点 ${key}。`); return n; }
-      const n = map.get(id)!; hot = id; snapshot('insert', '比较定位', `${key} ${key < n.key ? '<' : '>'} ${n.key}，进入${key < n.key ? '左' : '右'}子树。`); if (key < n.key) n.left = insert(n.left, key); else n.right = insert(n.right, key); refresh(id); hot = id; snapshot('check', '更新高度', `回溯到 ${n.key}，平衡因子 bf = ${bf(id)}。`);
+    const insert = (id: string | null, key: number, attach: (child: string) => void): void => {
+      if (!id) { const n = `a${next++}`; map.set(n, { id: n, key, left: null, right: null, h: 1 }); attach(n); hot = n; snapshot('insert', '插入叶子', `创建叶子结点 ${key}。`); return; }
+      const n = map.get(id)!; hot = id; snapshot('insert', '比较定位', `${key} ${key < n.key ? '<' : '>'} ${n.key}，进入${key < n.key ? '左' : '右'}子树。`); const side = key < n.key ? 'left' : 'right';
+      insert(n[side], key, child => { n[side] = child; });
+      refresh(id); hot = id; snapshot('check', '更新高度', `回溯到 ${n.key}，平衡因子 bf = ${bf(id)}。`);
       if (bf(id) > 1) {
         const left = n.left!; const type = key < map.get(left)!.key ? 'LL' : 'LR';
-        if (type === 'LR') { const child = map.get(left)!.key; n.left = rotateLeft(left); hot = n.left; snapshot('rotateLR', 'LR：第一旋', `LR 型第 1 步：左旋左孩子 ${child}，把折线转为 LL。`); }
-        const oldRoot = n.key; const r = rotateRight(id); hot = r; snapshot('rotate', type === 'LL' ? 'LL：右旋' : 'LR：第二旋', `${type} 型${type === 'LL' ? '：' : '第 2 步：'}右旋失衡根 ${oldRoot}，子树恢复平衡。`); return r;
+        if (type === 'LR') { const child = map.get(left)!.key; n.left = rotateLeft(left); hot = n.left; snapshot('rotateLR', 'LR：第一旋', `LR 型第 1 步：左旋左孩子 ${child}，把折线转为 LL。`, 'left'); }
+        const oldRoot = n.key; hot = rotateRight(id); attach(hot); snapshot('rotate', type === 'LL' ? 'LL：右旋' : 'LR：第二旋', `${type} 型${type === 'LL' ? '：' : '第 2 步：'}右旋失衡根 ${oldRoot}，子树恢复平衡。`, 'right'); return;
       }
       if (bf(id) < -1) {
         const right = n.right!; const type = key > map.get(right)!.key ? 'RR' : 'RL';
-        if (type === 'RL') { const child = map.get(right)!.key; n.right = rotateRight(right); hot = n.right; snapshot('rotateRL', 'RL：第一旋', `RL 型第 1 步：右旋右孩子 ${child}，把折线转为 RR。`); }
-        const oldRoot = n.key; const r = rotateLeft(id); hot = r; snapshot('rotate', type === 'RR' ? 'RR：左旋' : 'RL：第二旋', `${type} 型${type === 'RR' ? '：' : '第 2 步：'}左旋失衡根 ${oldRoot}，子树恢复平衡。`); return r;
+        if (type === 'RL') { const child = map.get(right)!.key; n.right = rotateRight(right); hot = n.right; snapshot('rotateRL', 'RL：第一旋', `RL 型第 1 步：右旋右孩子 ${child}，把折线转为 RR。`, 'right'); }
+        const oldRoot = n.key; hot = rotateLeft(id); attach(hot); snapshot('rotate', type === 'RR' ? 'RR：左旋' : 'RL：第二旋', `${type} 型${type === 'RR' ? '：' : '第 2 步：'}左旋失衡根 ${oldRoot}，子树恢复平衡。`, 'left');
       }
-      return id;
     };
-    snapshot('insert', '初始化', '空树，准备按输入顺序逐个插入。'); for (const key of input) { root = insert(root, key); hot = root; snapshot('done', '本轮完成', `${key} 插入完成，当前根为 ${map.get(root)!.key}。`); } hot = null; snapshot('done', '完成', `连续插入结束，AVL 树保持平衡。`); return out;
+    snapshot('insert', '初始化', '空树，准备按输入顺序逐个插入。'); for (const key of input) { insert(root, key, child => { root = child; }); hot = root; snapshot('done', '本轮完成', `${key} 插入完成，当前根为 ${map.get(root!)!.key}。`); } hot = null; snapshot('done', '完成', `连续插入结束，AVL 树保持平衡。`); return out;
   },
 };

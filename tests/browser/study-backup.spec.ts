@@ -6,7 +6,7 @@ test('演示和练习分别记录，JSON 备份可合并并继续上次演示', 
   await page.locator('.col-center > .controls-panel').getByTitle('跳到结尾 (End)').click();
   const nav = page.locator('.mobile-tabs').getByRole('button', { name: '目录', exact: true });
   if (await nav.isVisible()) await nav.click();
-  await expect(page.locator('.catalog-foot')).toContainText('已看完演示 1 / 53 · 练习通过 0 / 53');
+  await expect(page.locator('.catalog-foot')).toContainText('已看完演示 1 / 56 · 练习通过 0 / 56');
   await expect(page.locator('.catalog-foot')).not.toContainText('进度仅保存在本机浏览器');
 
   await page.goto('/#/lab');
@@ -43,7 +43,7 @@ test('演示和练习分别记录，JSON 备份可合并并继续上次演示', 
   await page.getByRole('button', { name: '继续上次学习' }).click();
   await expect(page.locator('.col-center .caption-text').first()).toContainText('fact(8) = 40320');
   if (await nav.isVisible()) await nav.click();
-  await expect(page.locator('.catalog-foot')).toContainText('已看完演示 1 / 53 · 练习通过 2 / 53');
+  await expect(page.locator('.catalog-foot')).toContainText('已看完演示 1 / 56 · 练习通过 2 / 56');
   await page.goto('/#/lab');
   await page.getByRole('button', { name: '只练错题（1）' }).click();
   await page.locator('.lab-options').getByRole('button', { name: '999', exact: true }).click();

@@ -31,6 +31,8 @@ interface TreeOpts {
   nodeR: number;
   levelH?: number;
   leafGap?: number;
+  forest?: boolean;
+  centered?: boolean;
 }
 
 /** 树布局：后序遍历，叶子依次占槽位，内部结点取子结点 x 的均值。 */
@@ -44,7 +46,7 @@ export function layoutTree(nodes: SceneNode[], edges: SceneEdge[], opts: TreeOpt
     children.get(e.from)!.push(e);
     hasParent.add(e.to);
   }
-  const root = nodes.find((n) => !hasParent.has(n.id))?.id ?? nodes[0]?.id;
+  const roots = nodes.filter(n => !hasParent.has(n.id));
   const xs = new Map<string, number>();
   const depth = new Map<string, number>();
   let slot = 0;
@@ -71,21 +73,26 @@ export function layoutTree(nodes: SceneNode[], edges: SceneEdge[], opts: TreeOpt
     xs.set(id, x);
     return x;
   };
-  if (root) walk(root, 0);
+  for (const root of roots) walk(root.id, 0);
 
   // 未接入树的孤立结点排到最右
   for (const n of nodes) if (!xs.has(n.id)) { xs.set(n.id, slot++); depth.set(n.id, 0); }
 
   const points: Record<string, LayoutPoint> = {};
   const maxDepth = Math.max(0, ...depth.values());
-  const width = Math.max(560, PAD * 2 + Math.max(1, slot) * leafGap);
+  // Union by size limits depth to floor(log2 n). Reserve that space during compression.
+  const levels = opts.forest ? Math.max(maxDepth, Math.floor(Math.log2(Math.max(1, nodes.length)))) : maxDepth;
+  const width = Math.max(560, PAD * 2 + Math.max(1, opts.forest ? nodes.length : slot) * leafGap);
+  const centered = opts.forest || opts.centered || nodes.some(n => n.rbColor);
+  const origin = centered ? (width - slot * leafGap) / 2 : PAD;
+  const top = PAD + opts.nodeR + (levels - maxDepth) * levelH / 2;
   for (const n of nodes) {
     points[n.id] = {
-      x: PAD + (xs.get(n.id) ?? 0) * leafGap + leafGap / 2,
-      y: PAD + opts.nodeR + (depth.get(n.id) ?? 0) * levelH,
+      x: origin + (xs.get(n.id) ?? 0) * leafGap + leafGap / 2,
+      y: top + (depth.get(n.id) ?? 0) * levelH,
     };
   }
-  return { points, width, height: PAD * 2 + opts.nodeR * 2 + maxDepth * levelH };
+  return { points, width, height: PAD * 2 + opts.nodeR * 2 + levels * levelH };
 }
 
 interface GraphOpts {

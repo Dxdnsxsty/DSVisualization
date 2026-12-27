@@ -24,6 +24,8 @@ import { postorderTree } from './tree/postorder';
 import { levelorderTree } from './tree/levelorder';
 import { bstInsert } from './tree/bst-insert';
 import { huffmanTree } from './tree/huffman';
+import { rbInsert, rbDelete } from './tree/red-black';
+import { unionFind } from './tree/union-find';
 import { avlInsert } from './tree/avl-insert';
 import { bstSearch } from './tree/bst-search';
 import { dfsGraph } from './graph/dfs';
@@ -81,7 +83,7 @@ export const categories: Category[] = [
   {
     id: 'ch7',
     title: '第 7 章 · 树和二叉树',
-    slugs: ['tree/preorder', 'tree/inorder', 'tree/postorder', 'tree/levelorder', 'tree/bst-insert', 'tree/avl-insert', 'tree/huffman'],
+    slugs: ['tree/preorder', 'tree/inorder', 'tree/postorder', 'tree/levelorder', 'tree/bst-insert', 'tree/avl-insert', 'tree/rb-insert', 'tree/rb-delete', 'tree/union-find', 'tree/huffman'],
   },
   {
     id: 'ch8',
@@ -130,6 +132,9 @@ export const algorithms: AlgorithmMeta[] = [
   bstInsert,
   huffmanTree,
   avlInsert,
+  rbInsert,
+  rbDelete,
+  unionFind,
   bstSearch,
   dfsGraph,
   adjList,

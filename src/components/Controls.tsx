@@ -6,7 +6,7 @@ import { CustomGraphDialog, CustomTreeDialog } from './StructureDialogs';
 import { ArrayEditor } from './ArrayEditor';
 import { ShareReplay } from './ShareReplay';
 import type { AlgorithmMeta } from '../engine/types';
-import { arrayPositionLabel, decodeArrayPositionInput, decodeMatchInput, DEFAULT_INPUT, encodeArrayPositionInput, GRAPH_SIZE_INPUT, parseInputText, parseMatchInput, randomInput, validateInput } from '../engine/input';
+import { decodeRbDelete, encodeRbDelete, arrayPositionLabel, decodeArrayPositionInput, decodeMatchInput, DEFAULT_INPUT, encodeArrayPositionInput, GRAPH_SIZE_INPUT, parseInputText, parseMatchInput, randomInput, validateInput } from '../engine/input';
 import { levelTree } from '../engine/structure-input';
 import { hasCustomPracticeQuestion, supportsCustomPractice } from '../engine/practice';
 import { exerciseReplayPath, navigate } from '../engine/router';
@@ -21,7 +21,7 @@ export function Controls({ fullscreen = false }: { fullscreen?: boolean }) {
   const events = useMemo(() => p.trace.flatMap((frame, i) => {
     const swaps = frame.metrics?.swaps ?? 0;
     const changed = swaps > (p.trace[i - 1]?.metrics?.swaps ?? 0);
-    return changed || /^(rotate|relax|found|visit|merge)/i.test(frame.anchor) ? [i] : [];
+    return changed || /^(rotate|relax|found|visit|merge|recolor|remove|compress|union)/i.test(frame.anchor) ? [i] : [];
   }), [p.trace]);
   const slug = usePlayer((state) => state.slug);
   const showPractice = !fullscreen && supportsCustomPractice(slug);
@@ -128,11 +128,15 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
   const treeLevel = spec.format === 'tree-level';
   const searchTarget = spec.format === 'search-target';
   const positionLabel = arrayPositionLabel(spec.format);
-  const numericLabel = searchTarget ? '查找目标' : positionLabel;
+  const numericLabel = algo.slug === 'tree/rb-delete' ? '删除目标' : searchTarget ? '查找目标' : positionLabel;
   const graphIsCustom = graphSize && input[0] === -1;
   const preset = graphIsCustom ? algo.defaultInput : input;
   const inputDraft = (input: number[]): [string, string] => {
     if (stringMatch) return decodeMatchInput(input);
+    if (algo.slug === 'tree/rb-delete') {
+      const { keys, targets } = decodeRbDelete(input);
+      return [keys.join(', '), targets.join(', ')];
+    }
     if (searchTarget) return [input.slice(0, -1).join(', '), String(input.at(-1) ?? '')];
     if (positionLabel) {
       const { values, position } = decodeArrayPositionInput(input, spec.format);
@@ -167,6 +171,16 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
   const apply = () => {
     const { nums, error: parseError } = stringMatch ? parseMatchInput(...draft) : parseInputText(draft[0]);
     if (parseError) { setError(parseError); return; }
+    if (algo.slug === 'tree/rb-delete') {
+      const targets = parseInputText(draft[1]);
+      if (targets.error) { setError(targets.error); return; }
+      if ([...nums, ...targets.nums].some(n => Math.abs(n) > 999)) { setError('数值需在 -999 ~ 999 之间'); return; }
+      const values = encodeRbDelete(nums, targets.nums);
+      const error = validateInput(spec, values);
+      if (error) { setError(error); return; }
+      applyInput(values);
+      return;
+    }
     if (searchTarget) {
       const target = draft[1].trim();
       if (!/^[+-]?\d+$/.test(target)) { setError('查找目标须为一个整数'); return; }
@@ -214,6 +228,7 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
   }
 
   const presetCase = algo.graphCases?.find(({ id }) => id === (preset[1] ?? 0));
+  const treeCases = (algo.slug.startsWith('tree/rb-') || algo.slug === 'tree/avl-insert') ? algo.examples : undefined;
   const presetForm = (
       <form className={algo.customGraph ? 'input-panel' : 'panel input-panel'} onSubmit={(event) => { event.preventDefault(); apply(); }}>
         <div className="input-row">
@@ -226,17 +241,38 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
           </>}
           {numericLabel && <div className="input-position">
             <label htmlFor="dsv-parameter">{t(numericLabel)}</label>
-            <input id="dsv-parameter" inputMode={searchTarget ? undefined : 'numeric'} value={draft[1]} onChange={(e) => setDraft([draft[0], e.target.value])}
+            <input id="dsv-parameter" className={algo.slug === 'tree/rb-delete' && /[,，、 ]/.test(draft[1]) ? 'tree-targets' : undefined} inputMode={searchTarget ? undefined : 'numeric'} value={draft[1]} onChange={(e) => setDraft([draft[0], e.target.value])}
               aria-describedby="dsv-parameter-hint" />
           </div>}
           {kind && <ArrayEditor kind={kind} parameter={draft[1]} initial={draft[0]} spec={spec} apply={applyInput} />}
-          <button className="primary" type="submit">{t("生成动画")}</button>
-          <button type="button" onClick={random}>{t("随机")}</button>
-          <button type="button" onClick={() => {
-            setDraft(inputDraft(algo.defaultInput));
-            applyInput(algo.defaultInput);
-          }}>{t("默认")}</button>
+          {treeCases && <div className="tree-presets">
+            <select aria-label={t("典型案例")} className="tree-case-select" value={treeCases.find(e => e.input.join() === input.join())?.label ?? ''}
+              onChange={event => {
+                const example = algo.examples?.find(e => e.label === event.target.value);
+                if (example) applyInput([...example.input]);
+              }}>
+              <option disabled value="">{t('典型案例')}</option>
+              {treeCases.map(e => <option key={e.label} value={e.label}>{t(e.label)}</option>)}
+            </select>
+          </div>}
+          <div className={treeCases ? 'tree-actions' : 'input-actions-inline'}>
+            <button className="primary" type="submit">{t("生成动画")}</button>
+            <button type="button" onClick={random}>{t("随机")}</button>
+            <button type="button" onClick={() => {
+              setDraft(inputDraft(algo.defaultInput));
+              applyInput(algo.defaultInput);
+            }}>{t("默认")}</button>
+          </div>
         </div>
+        {algo.examples && !treeCases && <div className="graph-cases">
+          {algo.examples.map(example => {
+            const active = input.join() === example.input.join();
+            return <button key={example.label} type="button" aria-pressed={active}
+              className={active ? 'chip active' : 'chip'} onClick={() => applyInput([...example.input])}>
+              {t(example.label)}
+            </button>;
+          })}
+        </div>}
         {algo.graphCases && <div className="graph-cases" aria-label={t("图案例")}>
           {algo.graphCases.map((example) => <button type="button" key={example.id}
             className={!graphIsCustom && (preset[1] ?? 0) === example.id ? 'chip active' : 'chip'}

@@ -64,6 +64,17 @@ export function decodeArrayPositionInput(input: number[], format?: InputSpec['fo
 }
 
 /** 合法返回 null，否则返回给用户看的错误文案 */
+// Keep the original [keys..., target] representation for single deletions.
+const RB_SPLIT = 1000;
+export function encodeRbDelete(keys: number[], targets: number[]) {
+  return targets.length === 1 ? [...keys, ...targets] : [...keys, RB_SPLIT, ...targets];
+}
+export function decodeRbDelete(input: number[]) {
+  const split = input.indexOf(RB_SPLIT);
+  return split < 0 ? { keys: input.slice(0,-1), targets: input.slice(-1) }
+    : { keys: input.slice(0,split), targets: input.slice(split+1) };
+}
+
 export function validateInput(spec: InputSpec, nums: number[]): string | null {
   const positionLabel = arrayPositionLabel(spec.format);
   // Validate legacy fields before decoding their historically clamped position.

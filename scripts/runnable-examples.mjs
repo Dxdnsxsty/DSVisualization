@@ -14,6 +14,13 @@ try {
   writeFileSync(registry, bundle.outputFiles[0].text);
   const { getAlgorithm } = await import(pathToFileURL(registry).href);
   const cases = [
+    ...['tree/rb-insert', 'tree/rb-delete'].map(slug =>
+      [slug, getAlgorithm(slug).examples.find(e => e.label === '综合案例').input]),
+    ['tree/rb-insert', [41,38,31,12,19,8]],
+    ['tree/rb-delete', [7,3,18,10,22,8,11,26,3]],
+    ['tree/rb-delete', [4,2,6,1,3,5,7,4]],
+    ['tree/rb-delete', [1,1]],
+    ['tree/union-find', [8,1,2,3,4,1,3,5,6,7,8,5,7,1,5,8]],
     ['tree/avl-insert', [60, 20, 10]],
     ['tree/avl-insert', [10, 20, 30]],
     ['tree/avl-insert', [30, 10, 20]],
@@ -33,7 +40,12 @@ try {
     const lastStep = algo.generate(input).at(-1);
     const final = lastStep.scene;
     let expected;
-    if (slug === 'recursion/factorial') {
+    if (slug.startsWith('tree/rb-')) {
+      expected = final.nodes.filter(n => n.value !== 'NIL').sort((a,b) => +a.value - +b.value)
+        .map(n => n.value + (n.rbColor === 'red' ? ' R' : ' B')).join('\n');
+    } else if (slug === 'tree/union-find') {
+      expected = String(lastStep.vars.x);
+    } else if (slug === 'recursion/factorial') {
       expected = String(lastStep.vars.返回值);
     } else if (algo.codeForInput) {
       const values = final.nodes.filter(({ id, value }) => id !== 'h' && value !== '').map(({ value }) => value).join(' ');

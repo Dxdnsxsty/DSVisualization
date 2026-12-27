@@ -18,5 +18,5 @@ export default defineConfig({
       });
     },
   }],
-  server: { port: 8888, host: '127.0.0.1', strictPort: true },
+  server: { port: 37861, host: '127.0.0.1', strictPort: true },
 });

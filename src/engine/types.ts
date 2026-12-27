@@ -30,6 +30,9 @@ export interface SceneEdge {
 
 /** 一个可视图元。id 必须在该算法全程稳定，渲染层靠 key + CSS transform 做位移动画。 */
 export interface SceneNode {
+  treeTurn?: 'left' | 'right';
+  rbDoubleBlack?: boolean;
+  rbColor?: 'red' | 'black';
   id: string;
   value: string;
   state?: NodeState;
@@ -63,7 +66,10 @@ export interface SceneAux {
 }
 
 export interface Scene {
+  avlStatus?: { height: number; balanced: boolean };
+  rbStatus?: { blackHeight: number | null; redPair: boolean; redRoot: boolean };
   kind: SceneKind;
+  parentPointers?: boolean; // Forest layout uses parent-to-child edges, arrows point back to the parent.
   nodes: SceneNode[]; // 数组顺序即从左到右的排列顺序
   pointers?: ScenePointer[];
   capacity?: number; // 顺序表固定格子数（含空格子）
@@ -159,6 +165,7 @@ export interface AlgorithmMeta {
   defaultInput: number[];
   /** 省略时按「2–10 个 -999~999 的整数」处理 */
   input?: InputSpec;
+  examples?: { label: string; input: number[] }[];
   graphCases?: { id: number; label: string; description: string }[];
   customGraph?: CustomGraphKind;
   code: Record<string, CodeLine[]>; // 每种语言都必须覆盖全部行锚点

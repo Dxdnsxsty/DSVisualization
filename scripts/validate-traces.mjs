@@ -21,6 +21,7 @@ import { checkTopoStack } from './topo-stack.mjs';
 import { checkGraphCases } from './graph-cases.mjs';
 import { checkTeachingDetails } from './teaching-details.mjs';
 import { checkBellmanFordExit } from './bellman-ford.mjs';
+import { checkTrees } from './tree-invariants.mjs';
 import { checkEnglishLocale } from './locale-coverage.mjs';
 
 const result = await build({
@@ -66,6 +67,7 @@ try {
   errors.push(...checkGraphCases(mod.algorithms));
   errors.push(...checkTeachingDetails(mod.algorithms));
   errors.push(...checkBellmanFordExit(mod.algorithms));
+  checkTrees(mod.getAlgorithm);
   errors.push(...await checkEnglishLocale(mod.algorithms));
 
   if (errors.length > 0) {

@@ -11,7 +11,7 @@ test('全部展开与教材章节各自保持统一的卡片尺寸和底部对�
   for (const view of ['all', 'chapters']) {
     await page.goto('/#/map?view=' + view);
     const cards = page.locator('.map-operation');
-    await expect(cards).toHaveCount(53);
+    await expect(cards).toHaveCount(algorithms.length);
     const sizes = await cards.evaluateAll(elements => elements.map(el => {
       const box = el.getBoundingClientRect();
       const meta = el.querySelector('.card-meta')!.getBoundingClientRect();
@@ -46,10 +46,10 @@ test('分类、收藏、操作、最近访问与教材视图', async ({ page }) 
   await expect(page.locator('.shortcuts').filter({ hasText: '我的收藏' })).toContainText('二叉排序树 · 查找');
   await expect(page.locator('.shortcuts').filter({ hasText: '最近访问' })).toContainText('二叉排序树 · 插入');
   await page.getByRole('button', { name: '全部展开' }).click();
-  await expect(page.locator('.map-operation')).toHaveCount(53);
+  await expect(page.locator('.map-operation')).toHaveCount(algorithms.length);
   await page.getByRole('button', { name: '教材章节' }).click();
   await expect(page.locator('.map-section')).toHaveCount(9);
-  await expect(page.locator('.map-operation')).toHaveCount(53);
+  await expect(page.locator('.map-operation')).toHaveCount(algorithms.length);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

@@ -191,12 +191,13 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, s
         <div className="aux-wrap">
           <span className="aux-label">{t(scene.aux.label)}</span>
           <div className="aux-row">
-            {scene.aux.nodes.map((n) => {
+            {scene.aux.nodes.map((n, index) => {
               const c = COLOR[n.state ?? 'default'];
               return (
                 <span
                   key={n.id}
                   className="aux-cell"
+                  data-index={scene.parentPointers ? index + 1 : undefined}
                   style={{ background: c.fill, borderColor: c.stroke }}
                   title={t(n.label)}
                 >
@@ -220,7 +221,29 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, s
         {hintRight && <span className="scroll-hint" aria-hidden="true" />}
       </div>
       <div className="legend">
-        {scene.huffman ? <>
+        {scene.nodes.some(n => n.rbColor) ? <>
+          <span className="legend-item"><i style={{background: '#ca3046'}} />{t('红结点')}</span>
+          <span className="legend-item"><i style={{background: '#202b40'}} />{t('黑结点')}</span>
+          <span className="legend-item"><i style={{border: '2px solid #2563eb'}} />{t('当前结点')}</span>
+          {scene.nodes.some(n => n.rbDoubleBlack) && <span className="legend-item"><i style={{border: '3px double #d97706'}} />{t('双黑')}</span>}
+          {scene.rbStatus && <span className="tree-status" data-valid={!scene.rbStatus.redRoot && !scene.rbStatus.redPair && scene.rbStatus.blackHeight !== null}>
+            <span className="legend-item">{t('黑高')} · {scene.rbStatus.blackHeight ?? t('不一致')}</span>
+            <span className="legend-item">{scene.rbStatus.redRoot ? t('根为红色') : scene.rbStatus.redPair ? t('连续红结点') :
+              scene.rbStatus.blackHeight === null ? t('修复中') : t('红黑性质满足')}</span>
+          </span>}
+        </> : scene.avlStatus ? <>
+          <span className="legend-item"><i style={{background: COLOR.active.fill, borderColor: COLOR.active.stroke}} />{t('当前结点')}</span>
+          <span className="legend-item"><i style={{background: COLOR.found.fill, borderColor: COLOR.found.stroke}} />{t('根结点')}</span>
+          <span className="legend-item"><i style={{background: COLOR.min.fill, borderColor: COLOR.min.stroke}} />{t('失衡结点')}</span>
+          <span className="tree-status" data-valid={scene.avlStatus.balanced}>
+            <span className="legend-item">{t('树高')} · {scene.avlStatus.height}</span>
+            <span className="legend-item">{t(scene.avlStatus.balanced ? '已平衡' : '待调整')}</span>
+          </span>
+        </> : scene.parentPointers ? <>
+          <span className="legend-item"><i style={{background: COLOR.sorted.fill, borderColor: COLOR.sorted.stroke}} />{t('集合代表')}</span>
+          <span className="legend-item"><i style={{background: COLOR.active.fill, borderColor: COLOR.active.stroke}} />{t('当前结点')}</span>
+          <span className="legend-item">{t('箭头指向父结点')}</span>
+        </> : scene.huffman ? <>
           <span className="legend-item"><i style={{ background: EDGE_COLOR.active }} />{t("所选编码路径")}</span>
         </> : scene.distanceMatrix ? <>
           <span className="legend-item"><i style={{ background: COLOR.active.fill, borderColor: COLOR.active.stroke }} />{t("中转顶点／D[i][k]")}</span>
@@ -335,10 +358,10 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, onDragVer
   const edges: SceneEdge[] = scene.edges ?? [];
   const isTree = scene.kind === 'tree';
   const lay = isTree
-    ? layoutTree(scene.nodes, edges, { nodeR: NODE_R })
+    ? layoutTree(scene.nodes, edges, { nodeR: NODE_R, forest: scene.parentPointers, centered: !!scene.avlStatus, levelH: scene.rbStatus || scene.avlStatus ? 102 : undefined, leafGap: scene.rbStatus || scene.avlStatus ? 78 : undefined })
     : layoutGraph(scene.nodes, { nodeR: NODE_R });
   const points = Object.values(lay.points);
-  const padding = NODE_R + (scene.nodes.some(({ label, badge }) => label || badge) ? 24 : 12);
+  const padding = scene.rbStatus || scene.avlStatus ? 48 : NODE_R + (scene.nodes.some(({ label, badge }) => label || badge) ? 24 : 12);
   const drag = useRef<{ id: string; x: number; y: number; moved: boolean }>();
   const crop = compact && !onDragVertex && points.length > 0;
   const left = crop ? Math.min(...points.map(({ x }) => x)) - padding : 0;
@@ -375,8 +398,8 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, onDragVer
       {isTree && scene.subtrees && <SubtreeOutlines edges={edges} points={lay.points} focus={scene.subtrees} />}
 
       {edges.map((e, i) => {
-        const a = lay.points[e.from];
-        const b = lay.points[e.to];
+        const a = lay.points[scene.parentPointers ? e.to : e.from];
+        const b = lay.points[scene.parentPointers ? e.from : e.to];
         if (!a || !b) return null;
         const st = e.state ?? 'default';
         const markedPath = scene.graphTrace && st === 'tree';
@@ -388,7 +411,7 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, onDragVer
             : undefined;
         const length = Math.hypot(b.x - a.x, b.y - a.y);
         // 把路径箭头停在顶点外沿，避免箭头被后画的圆形顶点盖住。
-        const inset = (markedPath || e.directed || scene.graphTrace === 'topology' || scene.shortestPath) && marker && length > 0 ? Math.min(NODE_R + 3, length / 3) / length : 0;
+        const inset = (scene.parentPointers || markedPath || e.directed || scene.graphTrace === 'topology' || scene.shortestPath) && marker && length > 0 ? Math.min(NODE_R + 3, length / 3) / length : 0;
         // 两条反向边有各自的箭头和权值，沿各自方向的法线错开。
         const paired = length > 0 && e.directed && edges.some((other) =>
           other.directed && other.from === e.to && other.to === e.from);
@@ -460,23 +483,39 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, onDragVer
             onClick={select ? e => { if (!e.detail || !drag.current?.moved) select(n.id); } : undefined}
             onKeyDown={select ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(n.id); } } : undefined}
             style={{ touchAction: onDragVertex ? 'none' : undefined, cursor: onDragVertex ? 'grab' : select ? 'pointer' : undefined, transform: `translate(${p.x}px, ${p.y}px)`, transition: onDragVertex ? 'none' : 'transform 340ms cubic-bezier(0.22, 0.8, 0.2, 1)' }}>
-            <circle r={NODE_R} strokeWidth="1.4" style={{ fill: c.fill, stroke: c.stroke, transition: 'fill 200ms ease, stroke 200ms ease' }} />
+            {n.rbDoubleBlack && <g fill="none" stroke="#d97706" strokeWidth="2">
+              <circle r="29" /><circle r="33" />
+            </g>}
+            {n.treeTurn && <path transform={n.treeTurn === 'left' ? 'scale(-1 1)' : undefined}
+              d="M-29 -14 A32 32 0 0 1 29 -14 L19 -18 M29 -14 L30 -25"
+              stroke="#2563eb" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />}
+            {n.rbColor && n.state === 'active' && <circle r={NODE_R + 4} fill="none" stroke="#2563eb" strokeWidth="2.5" />}
+            <circle data-rb-color={n.rbColor} r={NODE_R} strokeWidth="1.4" style={{ fill: n.rbColor ? (n.rbColor === 'red' ? '#ca3046' : '#202b40') : c.fill, stroke: n.rbColor ? 'none' : c.stroke, transition: 'fill 200ms ease, stroke 200ms ease' }} />
             <text
               textAnchor="middle"
               dominantBaseline="central"
               fontSize={n.value.length > 2 ? 12 : 14}
               fontFamily="monospace"
-              fill="#2C2C2A"
+              fill={n.rbColor ? '#fff' : '#2C2C2A'}
             >
               {t(n.value)}
             </text>
-            {n.label && (
+            {n.rbColor && n.label && <g transform="translate(0 36)">
+              <rect x="-28" y="-9" width="56" height="18" rx="6" fill="#e0eaff" />
+              <text textAnchor="middle" dominantBaseline="central" fontSize="11" fill="#1944a3">{t(n.label)}</text>
+            </g>}
+            {scene.avlStatus && n.label && <g transform="translate(0 34)">
+              <rect x="-19" y="-8" width="38" height="16" rx="5" fill={n.state === 'min' ? '#faeeda' : '#e6eef9'} />
+              <text textAnchor="middle" dominantBaseline="central" fontSize="11" fontFamily="monospace"
+                fill={n.state === 'min' ? '#8c5105' : '#334969'}>{n.label}</text>
+            </g>}
+            {!scene.avlStatus && !n.rbColor && n.label && (
               <text y={NODE_R + 15} textAnchor="middle" fontSize="11" fill="#993C1D" fontFamily="monospace">
                 {t(n.label)}
               </text>
             )}
             {n.badge && (
-              <text y={-NODE_R - 8} textAnchor="middle" fontSize="11" fill="#3C3489" fontFamily="monospace">
+              <text y={n.treeTurn ? -38 : -NODE_R - 8} textAnchor="middle" fontSize="11" fill="#3C3489" fontFamily="monospace">
                 {t(n.badge)}
               </text>
             )}
